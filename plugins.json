@@ -1,0 +1,840 @@
+[
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/AnimeFlix.cs3",
+        "status": 1,
+        "version": 5,
+        "name": "AnimeFlix",
+        "internalName": "AnimeFlix",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Anime series and movies from AnimeFlix (Japanese with English subs, some dual/multi audio). Plays the DriveSeed mirrors of every quality: Instant (Google) cannot seek; Cloud (R2) is used when reachable.",
+        "fileSize": 47233,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Anime",
+            "AnimeMovie"
+        ],
+        "iconUrl": "https://animeflix.my/wp-content/uploads/2019/10/cropped-PicsArt_10-17-05.45.42-Custom-192x192.png",
+        "apiVersion": 1,
+        "fileHash": "sha256-d4eaf02ab637ff61576747885f97ecfc2b7915c8ba12a459c5efd1c8d9bf597b",
+        "jarFileSize": 233382,
+        "jarUrl": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/AnimeFlix.jar",
+        "jarHash": "sha256-fc3352266baec5aa30bd66523f2a4bc43fa5967330a7821e2658c260c58e5c7e"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/AnimeX.cs3",
+        "status": 1,
+        "version": 4,
+        "name": "AnimeX",
+        "internalName": "AnimeX",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Anime from AnimeX (animex.one). Sub and dub HLS streams from several servers, with multi-language soft subtitles.",
+        "fileSize": 57623,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Anime",
+            "AnimeMovie",
+            "OVA"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=animex.one&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-c2906c1afb05ac9b0f69186229a7069afe94f3da6684c469df31afb8616bdc2f",
+        "jarFileSize": 288784,
+        "jarUrl": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/AnimeX.jar",
+        "jarHash": "sha256-856cb8aa92aa3a85a6b6ec1494959ba2750713c8ed2e19643fa65105a1fd839e"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/AnimoTvSlash.cs3",
+        "status": 1,
+        "version": 4,
+        "name": "AnimoTvSlash",
+        "internalName": "AnimoTvSlash",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Anime from animotvslash.org. Sub, SoftSub (ASS subtitle tracks) and Dub; first-party HLS (360p-1080p) and MP4 servers plus third-party mirrors.",
+        "fileSize": 61339,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Anime",
+            "AnimeMovie",
+            "OVA"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=animotvslash.org&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-dc7751215c7d0724ea4ccaf80a0953b32c7b2c1ff31aaae38d3a49e4df4544bd",
+        "jarFileSize": 313028,
+        "jarUrl": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/AnimoTvSlash.jar",
+        "jarHash": "sha256-aa2cf1fa9cf95eff90d0a13742178b311a21a4bdb16f31a787f7b188e10abd41"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/AniPm.cs3",
+        "status": 1,
+        "version": 4,
+        "name": "AniPm",
+        "internalName": "AniPm",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Anime from ani.pm, subbed and dubbed. HLS up to 1080p with many subtitle languages.",
+        "fileSize": 40929,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Anime",
+            "AnimeMovie",
+            "OVA"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=ani.pm&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-0910e5f470ef06076439dffdb5aefb8437eab638529f7fbbb4ae148ee2684467",
+        "jarFileSize": 186436,
+        "jarUrl": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/AniPm.jar",
+        "jarHash": "sha256-f0f29d64569b28955256bab0a699049dadba19862952fe467f6098af058d334d"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/Arc018.cs3",
+        "status": 1,
+        "version": 1,
+        "name": "Arc018",
+        "internalName": "Arc018",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Movies and TV series from ARC018, with HLS streams and subtitles.",
+        "fileSize": 37215,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Movie",
+            "TvSeries"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=arc018.stream&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-ea452f8bad1d77cace27a70068cdc27496792be97766ccc21dbf03e83865d317"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/ArrowTV.cs3",
+        "status": 1,
+        "version": 2,
+        "name": "ArrowTV",
+        "internalName": "ArrowTV",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Movies and TV shows from arrowtv.net. Streams come from the site's player backends (Punkflix up to 4K with subtitles, Zendaya, Sadie and Berlin) and every title is listed by TMDB.",
+        "fileSize": 53527,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Movie",
+            "TvSeries"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=arrowtv.net&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-41885db2153253c1658c62c6aad5da3cfad95ff231190ed80c89fdd2ccc27186",
+        "jarFileSize": 279445,
+        "jarUrl": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/ArrowTV.jar",
+        "jarHash": "sha256-acbcfa45b16acc9d3a8521828de238c4ebb5e060889495ce13d063187eccce2d"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/BikiniFlix.cs3",
+        "status": 1,
+        "version": 1,
+        "name": "BikiniFlix",
+        "internalName": "BikiniFlix",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Movies, TV shows and anime from bikiniflix.xyz (TMDB catalog). Plays its Bikini 1 HLS (up to 4K, extra audio tracks) with captions.",
+        "fileSize": 41731,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Movie",
+            "TvSeries",
+            "Anime"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=bikiniflix.xyz&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-a281b98d998ce66958f16b267d8d68d94cfb9b5d66a3fd991c67f9b464e70a5f",
+        "jarFileSize": 190028,
+        "jarUrl": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/BikiniFlix.jar",
+        "jarHash": "sha256-7f09b947fdecdb18d42934ea29443115a7701ba31fe573cf38389c47c7610259"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/CnoTo.cs3",
+        "status": 0,
+        "version": 4,
+        "name": "CnoTo",
+        "internalName": "CnoTo",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Movies, TV shows and anime from Cno.to. Plays Cno.to's own HLS servers (up to 4K) with subtitles in many languages.",
+        "fileSize": 49124,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Movie",
+            "TvSeries",
+            "Anime",
+            "AnimeMovie"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=cno.to&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-0f3350761e71e0be00d84cde1268b32e2680d4c433f65011612f8e516f04f9b8",
+        "jarFileSize": 248451,
+        "jarUrl": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/CnoTo.jar",
+        "jarHash": "sha256-1c34d1ad7ecd66b050bc485c1d0b5bb7514020d4c379bcb659f70958e7554fe1"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/Dulo.cs3",
+        "status": 0,
+        "version": 4,
+        "name": "Dulo",
+        "internalName": "Dulo",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Movies, TV shows and anime from dulo.mov (TMDB catalog). Plays dulo's own Pickle HLS (up to 4K) plus whichever extra servers its resolver finds (Cobalt, Breeze, Shinobi\u2026), with subtitles in ~20 languages.",
+        "fileSize": 54811,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Movie",
+            "TvSeries",
+            "Anime"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=dulo.mov&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-8c2262c68179a92bffc45979f5d894065166dbfdaabd71b0c2650b95f2830557",
+        "jarFileSize": 256724,
+        "jarUrl": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/Dulo.jar",
+        "jarHash": "sha256-c79c6bff38b3ec831489990349780cfc4954d6284ff5bb14b2a1468b4339a094"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/Extractors.cs3",
+        "status": 1,
+        "version": 27,
+        "name": "Extractors",
+        "internalName": "Extractors",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Extractors for my sources",
+        "fileSize": 55976,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Others"
+        ],
+        "apiVersion": 1,
+        "fileHash": "sha256-83d49c35a31971425150dfdf127ba7fa1e43248b81bbb0a51c1e6cefe9100bd9"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/Fetcharr.cs3",
+        "status": 1,
+        "version": 3,
+        "name": "Fetcharr",
+        "internalName": "Fetcharr",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Adds \"Send to Fetcharr\" and \"Send season to Fetcharr\" to the episode/movie action menu. The chosen link, its headers and subtitles are handed to the Fetcharr Android app, which queues the download on your Fetcharr server. Requires the Fetcharr app (com.istarvin.fetcharr). Torrent, magnet, DRM and split-audio sources can't be sent.",
+        "fileSize": 32690,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "apiVersion": 1,
+        "fileHash": "sha256-a1a37e8db134355bec07a51b4504b324c31ea2a3956cbebe2094363c58ca1dad"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/Flicx.cs3",
+        "status": 1,
+        "version": 1,
+        "name": "Flicx",
+        "internalName": "Flicx",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Movies, TV shows and anime from fli.cx. Plays its own HLS copies (up to 4K) with backups, subtitles in many languages, and sub and dub for anime.",
+        "fileSize": 56464,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Movie",
+            "TvSeries",
+            "Anime",
+            "AnimeMovie"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=fli.cx&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-2d20c6484b0356c246d742052d333357b24f47d687f0d7007bf114aa533206c7",
+        "jarFileSize": 270835,
+        "jarUrl": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/Flicx.jar",
+        "jarHash": "sha256-de745e61699d11c816c0c9441f26f7b0eb232bb183a2de7603d19cb3407bb663"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/FourKHDHub.cs3",
+        "status": 1,
+        "version": 8,
+        "name": "FourKHDHub",
+        "internalName": "FourKHDHub",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "4K and 1080p WEB-DL/BluRay movies, series and anime from 4KHDHub, many with Hindi audio. Streams HubCloud FSL mirrors; 10Gbps as download-only links.",
+        "fileSize": 61801,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Movie",
+            "TvSeries",
+            "Anime"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=4khdhub.lol&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-01de2ab7a70b3a0cf25029b319e09a5a34a4a74d4ce7288f37101281acdac88f"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/GoPlay.cs3",
+        "status": 1,
+        "version": 4,
+        "name": "GoPlay",
+        "internalName": "GoPlay",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Korean, Chinese, Japanese and Thai dramas, movies and variety shows from GoPlay. Solves GoPlay's access check in a hidden WebView.",
+        "fileSize": 50126,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "AsianDrama",
+            "Movie",
+            "TvSeries"
+        ],
+        "iconUrl": "https://assets.goplay.su/hearticon180.png",
+        "apiVersion": 1,
+        "fileHash": "sha256-6b77adbc9be75ab835b900c2a68fe9b7d3cf3fcbe00a7f829e44e7ce8dfd62c3"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/KatDrama.cs3",
+        "status": 1,
+        "version": 6,
+        "name": "KatDrama",
+        "internalName": "KatDrama",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "K-, C-, J- and Thai dramas and Asian movies from dramahq.tv (KatDrama, formerly k-drama.in), keyed by TMDB. HLS from the Castle and KissKH servers with many subtitle languages, for the titles the site already has streams for.",
+        "fileSize": 35596,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "AsianDrama",
+            "Movie"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=dramahq.tv&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-0d6ffe54b1ce2333323d507f7a549b62fdace8b78e8c5cc7e50300729d052244",
+        "jarFileSize": 143962,
+        "jarUrl": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/KatDrama.jar",
+        "jarHash": "sha256-62a01c6c772d76d7a8f86036ddc05e8a13f662753ba2a720fb3e870ea2e90274"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/Kayoanime.cs3",
+        "status": 1,
+        "version": 6,
+        "name": "Kayoanime",
+        "internalName": "Kayoanime",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Anime from kayoanime.com: HEVC 1080p Dual Audio / Eng Sub releases hosted on Google Drive. Drive files are played through your own Google Drive proxy (Cloudflare Worker); set its API key in the plugin settings. Posts hosted on the site's Drive index mirrors play without it. Posts whose Drive folders are dead or only hold archives show no episodes.",
+        "fileSize": 94126,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Anime",
+            "AnimeMovie"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=kayoanime.com&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-6482f2c1a4b83ffa0a4a2cb55c04b881140165d77f8938aaaab06fc3bde1676f"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/KissKH.cs3",
+        "status": 1,
+        "version": 4,
+        "name": "KissKH",
+        "internalName": "KissKH",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Asian dramas, movies and anime from kisskh.ovh (its JSON API). Plays the site's own HLS, with subtitles in up to 9 languages (English, Indonesian, Malay, Arabic, Khmer, Tagalog\u2026).",
+        "fileSize": 31632,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "AsianDrama",
+            "Movie",
+            "Anime",
+            "TvSeries"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=kisskh.ovh&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-372b4714fdae20befeb86fc2ca4855d7917ea8cb2309e199c9ff9d8c2421c14c"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/KotoPlay.cs3",
+        "status": 1,
+        "version": 3,
+        "name": "KotoPlay",
+        "internalName": "KotoPlay",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Anime from kotoplay.to, subbed and dubbed. HLS up to 1080p from the site's MegaPlay player, with soft subtitles in several languages. Falls back to its sister site aniyan.to when kotoplay.to is down.",
+        "fileSize": 46661,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Anime",
+            "AnimeMovie",
+            "OVA"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=kotoplay.to&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-d5bc8ba909dbe0c16fe604bf73a1e5dbb01ce11f43bcc9530454b3ddf99171ec",
+        "jarFileSize": 215878,
+        "jarUrl": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/KotoPlay.jar",
+        "jarHash": "sha256-21263f373370e8d24a18a3cf520fb6f587f23b2b061d7e50e9898822a074fcec"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/Miruro.cs3",
+        "status": 1,
+        "version": 4,
+        "name": "Miruro",
+        "internalName": "Miruro",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Anime from Miruro. Sub, soft-sub and dub tracks from several servers, with selectable subtitles.",
+        "fileSize": 69811,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Anime",
+            "AnimeMovie",
+            "OVA"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=miruro.cx&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-abe59dad6c38be86cb2eba40fcfe573d8bcc5ee06ae1380d19e88f079ce453ae",
+        "jarFileSize": 294448,
+        "jarUrl": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/Miruro.jar",
+        "jarHash": "sha256-619b454b5aceb8137a0616f0f61f1ec0db7b04d094377ea0a491b47674543252"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/MkvDrama.cs3",
+        "status": 3,
+        "version": 12,
+        "name": "MkvDrama",
+        "internalName": "MkvDrama",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Asian dramas and movies from MKVDrama. Standalone download-panel and container resolution; some mirrors require browser verification.",
+        "fileSize": 119929,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "AsianDrama",
+            "Movie"
+        ],
+        "iconUrl": "https://raw.githubusercontent.com/NropVox/cloudstream-extensions-nropvox/main/docs/icons/mkvdrama.png",
+        "apiVersion": 1,
+        "fileHash": "sha256-5c416732dc09c2f00ca211fc8aac23774211fbebc3fe9f4c7dbb57c6f1f3d27e"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/MoviesMod.cs3",
+        "status": 1,
+        "version": 7,
+        "name": "MoviesMod",
+        "internalName": "MoviesMod",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Hollywood, dual-audio and anime movies and series from MoviesMod. Plays the DriveSeed mirrors of every quality: Cloud (R2) and Direct (worker) seek; Instant (Google) cannot seek, starts slowly, and may wait a few minutes for the site to hand out a fresh link.",
+        "fileSize": 59543,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Movie",
+            "TvSeries",
+            "Anime"
+        ],
+        "iconUrl": "https://moviesmod.ceo/wp-content/uploads/2022/10/moviesmod.png",
+        "apiVersion": 1,
+        "fileHash": "sha256-27117554b48bc32eaac4406e07a29ffe4ef1580a12b3ee1375ed8c839982a1d2",
+        "jarFileSize": 256271,
+        "jarUrl": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/MoviesMod.jar",
+        "jarHash": "sha256-5603aafb9a73bdd24c3d4c1c7d6be0b1c4d9403e3a0c0803e8258a59de509c1c"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/Movy.cs3",
+        "status": 1,
+        "version": 4,
+        "name": "Movy",
+        "internalName": "Movy",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Movies and TV shows from movy.sc. Decrypts movy's stream resolvers and lists every working server.",
+        "fileSize": 52823,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Movie",
+            "TvSeries"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=movy.sc&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-cebf375f85c0c07b875415366ce587226869f98b62c6c374e9aa34384da83d70",
+        "jarFileSize": 246388,
+        "jarUrl": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/Movy.jar",
+        "jarHash": "sha256-6d00d7f36ee3ccb5b6aa40417e70ccaf8a43af3134f6652d435e6bec1e3a9375"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/NetMirror.cs3",
+        "status": 1,
+        "version": 2,
+        "name": "NetMirror",
+        "internalName": "NetMirror",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Movies and series from NetMirror, including regional and dubbed titles. Direct MP4 qualities and subtitles.",
+        "fileSize": 29972,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Movie",
+            "TvSeries"
+        ],
+        "iconUrl": "https://netmirror.one/icon.png",
+        "apiVersion": 1,
+        "fileHash": "sha256-327e1aef0b8804ff2f8fec4b7b12f002d84dfd6c96160b7bc2fcb7664d5eda00"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/NTVStream.cs3",
+        "status": 3,
+        "version": 3,
+        "name": "NTVStream",
+        "internalName": "NTVStream",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Live sports and TV from ntv.st: Server Titan and Raptor matches (NCAA, NFL, NBA, soccer, motorsport, WWE\u2026) and the cdnlive / Falcon 24/7 channels. HLS; Raptor links take a few seconds (hidden WebView). The Phoenix and embedsports servers are not supported.",
+        "fileSize": 49444,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Live"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=ntv.st&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-0e7542b8dcb03b3bce1ab018e2bc2c9da6ab937e2e67449c2d1cf57cb1af0184"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/OmniStream.cs3",
+        "status": 3,
+        "version": 33,
+        "name": "OmniStream",
+        "internalName": "OmniStream",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Movies, TV shows, anime and Asian dramas from TMDB. Every title is looked up on Dulo, Movy, ArrowTV, 7Movies, TonkaCine, Cno.to, BikiniFlix, TungTube, Flicx, Vegamovies, MoviesMod, 4KHDHub, MkvBase and NetMirror at once (plus KatDrama, KissKH, GoPlay, OnlyKDrama and MkvDrama for Asian titles, and AnimoTv, Ani.pm, Reanime, AnimeX, KotoPlay and Flicx for anime through AniList), with OpenSubtitles subtitles by IMDb id; dead links are dropped and playback starts as soon as enough working ones are in. Each source can be switched on or off in the plugin settings, where the wait for slower sources and a Pixeldrain API key can also be set for Pixeldrain links. Also adds OmniAnime, an anime-only AniList catalog that asks the anime sites directly and the TMDB-keyed sources through an ani.zip mapping.",
+        "fileSize": 726189,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Movie",
+            "TvSeries",
+            "Anime",
+            "AnimeMovie",
+            "OVA",
+            "AsianDrama"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=themoviedb.org&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-91171a9912c7fbe536e1f31afd3095b347e48ab79c534dc683213b4339200e8a"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/OnlyKDrama.cs3",
+        "status": 2,
+        "version": 17,
+        "name": "OnlyKDrama",
+        "internalName": "OnlyKDrama",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Korean, Chinese, Japanese and Thai dramas and movies from OnlyKDrama, many dubbed in Hindi. Plays the site's HubCloud, XCloud, GDFlix and worker download links (MKV, 480p-2160p); TMBCloud and FilePress need a captcha and are skipped.",
+        "fileSize": 105398,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "AsianDrama",
+            "Movie"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=onlykdrama.love&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-97af0a081631dec86c54352306e39665b78697a2d7b9fdb006c2f8154df78a39"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/PPVst.cs3",
+        "status": 3,
+        "version": 2,
+        "name": "PPVst",
+        "internalName": "PPVst",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Live sports events and 24/7 channels from ppv.st (NFL, NBA, soccer, motorsport, WWE...). Each event offers several feeds (HD/SD, other broadcasters). Links come from the embed player in a hidden browser, so they can take 5-15 s to appear.",
+        "fileSize": 38098,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Live"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=ppv.st&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-a2afff5837c959748f3104d0b669cf30c0e45c5b724aa7de65619ae69aa50856"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/Reanime.cs3",
+        "status": 1,
+        "version": 8,
+        "name": "Reanime",
+        "internalName": "Reanime",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Anime from reanime.cz. Sub and dub HLS streams up to 1080p from the site's flixcloud player (HD-1 and HD-2 servers), with soft subtitles in many languages.",
+        "fileSize": 69802,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Anime",
+            "AnimeMovie",
+            "OVA"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=reanime.cz&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-d9fb1fb2186b83ceafbc81597cbf56b485d18e93f18b7825ee2df14bd0171faf",
+        "jarFileSize": 302460,
+        "jarUrl": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/Reanime.jar",
+        "jarHash": "sha256-4d01a8699aaff784dab002baaf8b8b24ce32b9504739659a963c399363412359"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/SevenMovies.cs3",
+        "status": 1,
+        "version": 4,
+        "name": "SevenMovies",
+        "internalName": "SevenMovies",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Movies and TV shows from 7movies.la with Vidrift sources and subtitles.",
+        "fileSize": 56607,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Movie",
+            "TvSeries"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=7movies.la&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-68840d43afb87a2cc10b6b9336d658f21006a7b2e3561d2ab73fb61fe961867a",
+        "jarFileSize": 312377,
+        "jarUrl": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/SevenMovies.jar",
+        "jarHash": "sha256-4e4ad907b19d852671a82634b5dc2e92a4afbddb4ea442648e70e3b3f0587f89"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/Sports4U.cs3",
+        "status": 3,
+        "version": 2,
+        "name": "Sports4U",
+        "internalName": "Sports4U",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Live sports from sports4u.st: every fixture of the day (soccer, basketball, NFL, NHL, tennis, cricket...) with the live feeds the site lists for each match, in several languages. Matches that haven't started show no feeds yet.",
+        "fileSize": 44182,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Live"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=sports4u.st&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-e6a1cc2560c1a1b8a519b0d6f68b38813e55c4c56759fb5f6297983989f3f3e1"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/SportsBite.cs3",
+        "status": 3,
+        "version": 2,
+        "name": "SportsBite",
+        "internalName": "SportsBite",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Live sports schedule from sportsbite.org: football, basketball, NFL, fighting, motorsport and more. HLS servers appear once a match is assigned streams; the 24/7 channels are not included.",
+        "fileSize": 34574,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Live"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=sportsbite.org&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-da0603a596086c4e5117c21bd8d40c146fc92f8c2bc2a3a2dd92eb7e7d52f370"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/StreamCorner.cs3",
+        "status": 1,
+        "version": 15,
+        "name": "StreamCorner",
+        "internalName": "StreamCorner",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Live sports and TV from StreamCorner (cornerstream.tech): NBA (live and full-game replays), NFL/CFB, UEFA Nations League, soccer, all-sports schedules and 24/7 channels. The site encrypts its catalog, so the plugin runs its decoder in a hidden WebView. Supports plain HLS, Amazon ClearKey DASH and NBA replay streams; links take a few seconds.",
+        "fileSize": 130979,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Live"
+        ],
+        "iconUrl": "https://cornerstream.tech/apple-touch-icon.png",
+        "apiVersion": 1,
+        "fileHash": "sha256-200526fed7d9a4790fae8bfca0faed220d59dc13adeb31c164cea304812bf986"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/StrmFree.cs3",
+        "status": 3,
+        "version": 3,
+        "name": "StrmFree",
+        "internalName": "StrmFree",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Live sports from strmfree.pk (StreamFree): NBA, NFL/NCAA, soccer, hockey, baseball, UFC/combat, F1, tennis and cricket events plus 24/7 sports channels. HLS, up to 5 sources per event with the broadcaster named. Events appear a few minutes before kick-off.",
+        "fileSize": 37750,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Live"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=strmfree.pk&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-61007e004d0146975c6b3d099783b5f41268a0b3e99557a4ff11497bd0cfce0a"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/TimStreams.cs3",
+        "status": 3,
+        "version": 3,
+        "name": "TimStreams",
+        "internalName": "TimStreams",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Live sports events (soccer, NHL, NBA, NFL, MMA, motorsport\u2026), 24/7 TV channels and replays from tim-streams.com. Live links open the site's player in a hidden WebView to find the stream (a few seconds), then play directly, or through a local unwrap proxy where the site hides its HLS segments inside PNG images.",
+        "fileSize": 48428,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Live"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=tim-streams.com&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-e9118593a0d43dfe750df3d7e787a06f5f52a66a9b3a902e99ffc0fb8a2e5b1d"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/TonkaCine.cs3",
+        "status": 3,
+        "version": 7,
+        "name": "TonkaCine",
+        "internalName": "TonkaCine",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Movies, series, anime and cartoons from multi.tonkacine.watch.",
+        "fileSize": 50473,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Movie",
+            "TvSeries"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=multi.tonkacine.watch&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-d152cb403ea613e3060eec2b34cf01adea593fb08eb370ecd3199b12f067b34d",
+        "jarFileSize": 253322,
+        "jarUrl": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/TonkaCine.jar",
+        "jarHash": "sha256-aabcf3687dd8a8984436a33dc86202631c5aaeab1c1b73be2a0ec2a3a35e15a5"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/Vegamovies.cs3",
+        "status": 1,
+        "version": 10,
+        "name": "Vegamovies",
+        "internalName": "Vegamovies",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Bollywood, Hollywood, South Indian, anime and web series from Vegamovies. Streams V-Cloud, HubCloud and V-Drive mirrors; G-Direct and 10Gbps as download-only links.",
+        "fileSize": 66793,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Movie",
+            "TvSeries",
+            "Anime"
+        ],
+        "iconUrl": "https://vegamoviez.im/images/apple-touch-icon.png",
+        "apiVersion": 1,
+        "fileHash": "sha256-de07d63377e3352cede69fe75cfca58d5f782afa3947b6974aec6578892d2008"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/ZLive.cs3",
+        "status": 0,
+        "version": 5,
+        "name": "ZLive",
+        "internalName": "ZLive",
+        "authors": [
+            "NropVox"
+        ],
+        "description": "Live sports and TV from zlive.st: ~250 channels (Sky Sports, TNT, beIN, DAZN, ESPN, NBA TV\u2026) and today's live events (NBA, NHL, soccer, NFL, motorsport). HLS, mostly 1080p, with now/next EPG where the site has it.",
+        "fileSize": 35092,
+        "repositoryUrl": "https://github.com/IstarVin/cloudstream-extensions-istarvin",
+        "language": "en",
+        "tvTypes": [
+            "Live"
+        ],
+        "iconUrl": "https://raw.githubusercontent.com/NropVox/cloudstream-extensions-nropvox/main/docs/icons/zlive.png",
+        "apiVersion": 1,
+        "fileHash": "sha256-551f2b43ca78b9e6525471b394c068a378f569751a7e1a7fbbdb83bc7cabbe94",
+        "jarFileSize": 151951,
+        "jarUrl": "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/builds/ZLive.jar",
+        "jarHash": "sha256-762d40e5f118dbca2235337d0489dffb618de981d5a6f7b64de50c568fb0a22f"
+    }
+]
