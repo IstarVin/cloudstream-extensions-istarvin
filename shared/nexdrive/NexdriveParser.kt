@@ -18,6 +18,7 @@ object NexdriveParser {
     private val hubcloudUrl = Regex("""var url = '([^']+)'""")
     private val vdriveShare = Regex("""/s/([A-Za-z0-9]+)""")
     private val pixeldrainFile = Regex("""/(?:u|api/file)/([A-Za-z0-9]+)""")
+    private val pixeldrainMirror = Regex("""var pxl\s*=\s*['"]([^'"]+)['"]""")
     private val whitespace = Regex("""\s+""")
 
     // The hosts rotate their TLDs (vcloud.zip, vcloud.beer, ...), so only the subdomain is matched.
@@ -57,12 +58,19 @@ object NexdriveParser {
     /** Pixeldrain file id of `/u/<id>` or `/api/file/<id>`. */
     fun pixeldrainId(url: String): String? = pixeldrainFile.find(url)?.groupValues?.get(1)
 
-    /** V-Cloud and HubCloud result page: server name (`FSLv2 Server`) to link. `Server : 1` has an empty href and is skipped. */
-    fun mirrors(doc: Document): List<Pair<String, String>> = doc.select("a[href]").mapNotNull { a ->
-        val text = a.text().replace("⚡", "").replace(whitespace, " ").trim()
-        val href = a.attr("href")
-        if (!text.startsWith("Download [") || !href.startsWith("http")) return@mapNotNull null
-        text.substringAfter('[').substringBefore(']').trim() to href
+    /** V-Cloud and HubCloud result page: server name (`FSLv2 Server`) to link. `var pxl` can correct a stale PixelServer href. */
+    fun mirrors(doc: Document): List<Pair<String, String>> {
+        val mirrors = doc.select("a[href]").mapNotNull { a ->
+            val text = a.text().replace("⚡", "").replace(whitespace, " ").trim()
+            val href = a.attr("href")
+            if (!text.startsWith("Download [") || !href.startsWith("http")) return@mapNotNull null
+            text.substringAfter('[').substringBefore(']').trim() to href
+        }
+        val currentPixeldrain = pixeldrainMirror.find(doc.html())?.groupValues?.get(1)
+            ?.takeIf { host(it) == Host.PIXELDRAIN }
+            ?: return mirrors
+        val pixelServer = mirrors.firstOrNull { it.first.contains("Pixel", ignoreCase = true) }?.first ?: "PixelServer"
+        return mirrors.filterNot { it.first.contains("Pixel", ignoreCase = true) } + (pixelServer to currentPixeldrain)
     }
 }
 

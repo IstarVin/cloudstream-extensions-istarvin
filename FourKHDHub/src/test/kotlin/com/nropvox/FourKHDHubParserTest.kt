@@ -92,6 +92,18 @@ class FourKHDHubParserTest {
         assertEquals("https://hubcloud.ist/drive/0lymmyaxdyc15gy", FourKHDHubParser.hubdriveTarget(page("hubdrive-file.html")))
     }
 
+    @Test fun hubcloudUsesCurrentPixeldrainScriptUrlInsteadOfStaleAnchor() {
+        val doc = Jsoup.parse(
+            """<a href="https://pixeldrain.dev/u/negn6f">Download [PixelServer : 2]</a>
+                <script>var pxl = "https://pixeldrain.dev/u/mHGWSLww";</script>"""
+        )
+
+        assertEquals(
+            listOf("PixelServer : 2" to "https://pixeldrain.dev/u/mHGWSLww"),
+            NexdriveParser.mirrors(doc)
+        )
+    }
+
     @Test fun seriesUrls() {
         assertTrue(FourKHDHubParser.isSeries("https://4khdhub.one/marvels-the-punisher-series-2288/"))
         assertFalse(FourKHDHubParser.isSeries("https://4khdhub.one/verity-movie-8427/"))
