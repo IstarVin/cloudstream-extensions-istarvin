@@ -36,7 +36,7 @@ import java.net.URLEncoder
 
 /**
  * OmniStream: a TMDB catalog (movies, shows, anime, Asian drama) whose links come from every TMDB-keyed source in
- * this repo at once (Dulo, Movy, 7Movies, TonkaCine, Cno.to, plus KatDrama for Asian titles), the sites it finds the
+ * this repo at once (Dulo, Movy, 7Movies, TonkaCine, Cno.to, BikiniFlix, plus KatDrama for Asian titles), the sites it finds the
  * title on by search ([OmniStreamSites]: Vegamovies, MoviesMod, 4KHDHub, MkvBase, plus KissKH and GoPlay for Asian
  * titles), and for anime also the AniList-keyed AnimoTv, Ani.pm, Reanime, AnimeX and KotoPlay after a TMDB → AniList lookup. Their
  * resolvers are compiled in from `shared/`, and [OmniLinkRace] runs them in parallel against a deadline. Titles with
@@ -260,6 +260,11 @@ class OmniStream : MainAPI() {
             },
             "Cno.to" to { subs, links ->
                 find()?.let { link -> CnoToSource.load(CnoLink(link.type, link.id, link.season, link.episode), "Cno.to", subs, links) }
+            },
+            "BikiniFlix" to { subs, links ->
+                find()?.let { link ->
+                    BikiniFlixSource.load(BikiniFlixLink(link.id, link.type, link.title, link.year, link.season, link.episode), "BikiniFlix", subs, links)
+                }
             },
             "Vegamovies" to { _, links -> find()?.let { link -> OmniStreamSites.vegamovies(link, "Vegamovies", links) } },
             "MoviesMod" to { _, links -> find()?.let { link -> OmniStreamSites.moviesMod(link, "MoviesMod", links) } },
