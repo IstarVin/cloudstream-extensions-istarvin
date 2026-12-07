@@ -56,11 +56,17 @@ object OnlyKDramaSource {
             OnlyKDramaParser.restDocument(post, url) ?: throw e
         }
 
-    /** Search result page [page]; past the last page WordPress answers 404, which reads as no cards. */
+    /**
+     * Search result page [page]. Later pages are the `advance-search` URLs the result page links to; the older
+     * `page/N/?s=` form is the fallback. Past the last page the site answers 404, which reads as no cards.
+     */
     suspend fun search(query: String, page: Int = 1): Document? {
         val q = URLEncoder.encode(query.trim(), "UTF-8")
-        val response = site.get(if (page <= 1) "$SITE/?s=$q" else "$SITE/page/$page/?s=$q")
-        return response.document.takeIf { response.code != 404 }
+        if (page <= 1) return site.get("$SITE/?s=$q").let { r -> r.document.takeIf { r.code != 404 } }
+        val advanced = site.get("$SITE/advance-search/?q=$q&paged=$page")
+        if (advanced.code != 404 && OnlyKDramaParser.cards(advanced.document, SITE).isNotEmpty()) return advanced.document
+        val classic = site.get("$SITE/page/$page/?s=$q")
+        return classic.document.takeIf { classic.code != 404 }
     }
 
     suspend fun loadLinks(links: OkLinks, name: String, callback: (ExtractorLink) -> Unit): Boolean {

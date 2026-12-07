@@ -274,4 +274,20 @@ class OnlyKDramaParserTest {
         assertEquals(listOf("Cloud"), mirrors.map { it.first })
         assertTrue(mirrors.single().second.startsWith("https://xcloud1.sbs/redirect/cloud/"))
     }
+
+    @Test fun redesignedSearchCards() {
+        val doc = page("search-spooky-2026-12.html")
+        val cards = OnlyKDramaParser.cards(doc, base)
+        assertEquals(28, cards.size)
+        val first = cards.first()
+        assertEquals("Spooky in Love (2026) Korean Drama", first.title)
+        assertEquals("https://onlykdrama.shop/drama/spooky-in-love-2026-korean-drama/", first.url)
+        assertEquals("https://image.tmdb.org/t/p/w342/acVOH8Pr5LEZ7WKZCbzwNuHVr9x.jpg", first.poster)
+        assertEquals(2026, first.year)
+        assertFalse(first.movie)
+        assertEquals("Spooky in Love", OnlyKDramaParser.cleanTitle(first.title))
+        assertTrue(cards.any { it.movie && "/movies/" in it.url })
+        assertTrue(cards.none { it.poster == null || it.poster.startsWith("data:") })
+        assertTrue(OnlyKDramaParser.hasNext(doc))
+    }
 }

@@ -129,11 +129,25 @@ object OnlyKDramaParser {
                 movie = item.selectFirst(".thumbnail span.movies") != null || isMovie(url),
             )
         }
-        return (archive + search).distinctBy { it.url }
+        // Search results since 2026-12: `article.doo-rcard`, with the poster's real URL in `src`.
+        val advanced = doc.select("article.doo-rcard").mapNotNull { article ->
+            val link = article.selectFirst(".doo-rtitle a[href]") ?: article.selectFirst("a.doo-rposter[href]") ?: return@mapNotNull null
+            val title = (article.selectFirst(".doo-rtitle")?.cleanText() ?: link.attr("aria-label")).takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val url = absolute(link.attr("href"), base)
+            OkCard(
+                url = url,
+                title = title,
+                poster = resize(article.selectFirst(".doo-rposter img").imageUrl(), "w342"),
+                year = article.selectFirst(".doo-rb--yr")?.cleanText()?.toIntOrNull() ?: titleYear.find(title)?.groupValues?.get(1)?.toIntOrNull(),
+                movie = article.hasClass("movies") || isMovie(url),
+            )
+        }
+        return (archive + search + advanced).distinctBy { it.url }
     }
 
     /** `div.pagination` opens with `Page 2 of 57`; pages past the last answer 404. */
     fun hasNext(doc: Document): Boolean {
+        if (doc.selectFirst("div.pagination a.next") != null) return true
         val match = doc.selectFirst("div.pagination span")?.cleanText()?.let { pageOf.find(it) } ?: return false
         return match.groupValues[1].toInt() < match.groupValues[2].toInt()
     }
