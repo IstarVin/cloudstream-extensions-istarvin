@@ -209,4 +209,69 @@ class OnlyKDramaParserTest {
         assertTrue(mirrors.all { it.second.startsWith("https://xcloud1.lol/apis/cloud") })
         assertNull(OnlyKDramaParser.xcloudServers(page("gdflix-file.html")))
     }
+
+    // Posts of the redesigned template (2026-12-08): scripts, styles and the subtitle box stripped.
+
+    @Test fun redesignedPostDetails() {
+        val doc = page("post-crash-s2.html")
+        assertEquals("Crash Season 2 EP 7", OnlyKDramaParser.title(doc))
+        assertEquals("Crash Season 2", OnlyKDramaParser.cleanTitle(OnlyKDramaParser.title(doc)!!))
+        assertEquals("https://image.tmdb.org/t/p/w500/7PbecqJmo620ngl4X3hW0Ht6WVI.jpg", OnlyKDramaParser.poster(doc))
+        assertEquals(true, OnlyKDramaParser.ongoing(doc))
+        assertEquals(10.0, OnlyKDramaParser.rating(doc)!!, 0.01)
+        assertTrue(OnlyKDramaParser.plot(doc)!!.startsWith("Follows the T.C.I. team"))
+        val genres = OnlyKDramaParser.genres(doc)
+        assertTrue("Korean Drama" in genres && "Crime" in genres)
+        assertTrue(genres.none { it.contains("File") || it == "Ongoing" || it == "Koren Drama" })
+        assertEquals(false, OnlyKDramaParser.ongoing(page("post-if-wishes.html")))
+        assertEquals(2026, OnlyKDramaParser.year(page("post-if-wishes.html")))
+    }
+
+    @Test fun redesignedEpisodesComeFromTheDirectoryRows() {
+        val entries = OnlyKDramaParser.entries(page("post-crash-s2.html"))
+        assertTrue(entries.all { it.episode != null && it.season == 2 })
+        assertEquals((1..7).toList(), entries.map { it.episode!! }.distinct().sorted())
+        // 33 releases × (HubCloud + XCloud); TMBCloud and Drivenext are not resolvable.
+        assertEquals(66, entries.size)
+        assertEquals(setOf(Host.HUBCLOUD, Host.XCLOUD), entries.map { OnlyKDramaParser.host(it.file.url) }.toSet())
+        val first = entries.first()
+        assertEquals("https://hubcloud.mov/video/wh4t49h419znhov", first.file.url)
+        assertEquals("Crash.S02E01.480p.10bit.DSNP.WEB-DL.x265-[OnlyKDrama.top].mkv", first.file.name)
+        assertEquals("175.24 MB", first.file.size)
+        assertEquals(480, OnlyKDramaParser.quality(first.file.name))
+        assertEquals("480p 10bit DSNP WEB-DL x265", OnlyKDramaParser.release(first.file.name))
+        assertEquals("https://new12.xcloud.asia/941a0addcee4927", entries[1].file.url)
+    }
+
+    @Test fun redesignedPacksAndCaptchaHostsAreDropped() {
+        val entries = OnlyKDramaParser.entries(page("post-if-wishes.html"))
+        assertEquals((1..8).toList(), entries.map { it.episode!! }.distinct().sorted())
+        // The `Packs & ZIPs` pane holds GDFlix /pack/ links and a HubCloud drive folder: never an episode.
+        assertTrue(entries.none { "/pack/" in it.file.url || "/drive/" in it.file.url })
+        assertTrue(entries.any { OnlyKDramaParser.host(it.file.url) == Host.GDFLIX })
+        assertTrue(entries.none { "filepress" in it.file.url })
+    }
+
+    @Test fun redesignedMovieFiles() {
+        val doc = page("post-colony-movie.html", "$base/movies/colony-2026-hindi-korean-movie/")
+        assertEquals("Colony", OnlyKDramaParser.cleanTitle(OnlyKDramaParser.title(doc)!!))
+        val entries = OnlyKDramaParser.entries(doc)
+        assertTrue(entries.isNotEmpty() && entries.all { it.episode == null && it.season == null })
+        assertEquals(setOf(Host.HUBCLOUD, Host.XCLOUD, Host.GDFLIX), entries.map { OnlyKDramaParser.host(it.file.url) }.toSet())
+        val first = entries.first().file
+        assertEquals("952.18 MB", first.size)
+        assertEquals(720, OnlyKDramaParser.quality(first.name))
+        assertTrue(entries.none { "\u00C2" in it.file.name })
+        assertTrue(entries.any { "LUCi ~ r00t[QxR]" in it.file.name })
+        assertEquals(setOf(720, 1080, 2160), entries.map { OnlyKDramaParser.quality(it.file.name) }.toSet())
+    }
+
+    @Test fun xcloudChainAfterTheDomainMove() {
+        val servers = OnlyKDramaParser.xcloudServers(page("xcloud-landing-2026-12.html", "https://xcloud1.space/cf518957fd80c71"))!!
+        assertTrue(servers.startsWith("https://xcloud1.sbs/cf518957fd80c71?token="))
+        // Only the R2 mirror: 10Gbps is a Google Photos page, Telegram needs the bot and Server answers 403.
+        val mirrors = OnlyKDramaParser.xcloudMirrors(page("xcloud-servers-2026-12.html"), servers)
+        assertEquals(listOf("Cloud"), mirrors.map { it.first })
+        assertTrue(mirrors.single().second.startsWith("https://xcloud1.sbs/redirect/cloud/"))
+    }
 }

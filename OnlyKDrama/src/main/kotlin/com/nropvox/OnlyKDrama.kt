@@ -72,13 +72,16 @@ class OnlyKDrama(private val sharedPref: SharedPreferences? = null) : MainAPI() 
         return newSearchResponseList(cards.map { it.toSearchResponse() }, hasNext = cards.isNotEmpty() && OnlyKDramaParser.hasNext(doc))
     }
 
+    /** Posts are titled `Name (2024) Hindi Chinese Drama`, and an ongoing show's with its latest `EP 6`; the app shows the name. */
+    private fun display(title: String) = OnlyKDramaParser.cleanTitle(title).ifBlank { title }
+
     private fun OkCard.toSearchResponse(): SearchResponse = if (movie) {
-        newMovieSearchResponse(title, url, TvType.Movie) {
+        newMovieSearchResponse(display(title), url, TvType.Movie) {
             posterUrl = poster
             this.year = this@toSearchResponse.year
         }
     } else {
-        newTvSeriesSearchResponse(title, url, TvType.AsianDrama) {
+        newTvSeriesSearchResponse(display(title), url, TvType.AsianDrama) {
             posterUrl = poster
             this.year = this@toSearchResponse.year
         }
@@ -86,7 +89,7 @@ class OnlyKDrama(private val sharedPref: SharedPreferences? = null) : MainAPI() 
 
     override suspend fun load(url: String): LoadResponse {
         val doc = OnlyKDramaSource.post(url)
-        val title = OnlyKDramaParser.title(doc) ?: throw ErrorLoadingException("No title on $url")
+        val title = OnlyKDramaParser.title(doc)?.let { display(it) } ?: throw ErrorLoadingException("No title on $url")
         val entries = OnlyKDramaParser.entries(doc)
 
         val load: LoadResponse = if (OnlyKDramaParser.isMovie(url)) {

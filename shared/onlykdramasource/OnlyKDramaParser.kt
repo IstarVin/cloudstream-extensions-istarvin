@@ -56,13 +56,16 @@ object OnlyKDramaParser {
     private val tmdbSize = Regex("""/t/p/(?:w\d+|original)/""")
     private val youtubeEmbed = Regex("""youtube\.com/embed/([A-Za-z0-9_-]+)""")
     private val siteTag = Regex("""-?\s*\[?OnlyKDrama\.top\]?""", RegexOption.IGNORE_CASE)
-    private val dotsBetweenWords = Regex("""(?<=[A-Za-z0-9])\.(?=[A-Za-z])""")
+    private val dotsBetweenWords = Regex("""(?<=[A-Za-z0-9])\.(?=[A-Za-z])|(?<=\d[pi])\.(?=\d)""")
     private val whitespace = Regex("""\s+""")
     // Genre links that describe the upload, not the show.
-    private val fileTags = setOf("zip file", "av1 file", "10bit file", "2160p", "index links", "stream online",
-        "full hd drama", "bluray remux", "hardcoded subtitle", "old drama gdrive link", "upcoming", "ongoing", "completed")
+    private val fileTags = setOf("zip file", "av1 file", "10bit file", "10-bit file", "2160p", "1080p", "720p", "480p", "index links",
+        "stream online", "full hd drama", "bluray remux", "hardcoded subtitle", "old drama gdrive link", "upcoming", "ongoing", "completed")
 
-    private fun Element.cleanText() = text().replace(' ', ' ').replace(whitespace, " ").trim()
+    // The site's file names carry a double-encoded no-break space (`~Â r00t`).
+    private val mojibake = Regex("\u00C2(?= )")
+
+    private fun Element.cleanText() = text().replace('\u00A0', ' ').replace(mojibake, "").replace(whitespace, " ").trim()
 
     private fun absolute(href: String, base: String): String = when {
         href.startsWith("http") -> href
@@ -135,10 +138,12 @@ object OnlyKDramaParser {
         return match.groupValues[1].toInt() < match.groupValues[2].toInt()
     }
 
-    fun title(doc: Document): String? = doc.selectFirst(".sheader .data h1")?.cleanText()?.takeIf { it.isNotBlank() }
+    /** The current template has the title in `.cb-hero-right`; the older `.sheader` one is what the REST fallback rebuilds. */
+    fun title(doc: Document): String? =
+        (doc.selectFirst(".sheader .data h1") ?: doc.selectFirst(".cb-hero-right h1"))?.cleanText()?.takeIf { it.isNotBlank() }
 
     fun poster(doc: Document): String? =
-        resize(doc.selectFirst(".sheader .poster img").imageUrl(), "w500")
+        resize((doc.selectFirst(".sheader .poster img") ?: doc.selectFirst("img[itemprop=image]")).imageUrl(), "w500")
 
     fun year(doc: Document): Int? = title(doc)?.let { titleYear.find(it)?.groupValues?.get(1)?.toIntOrNull() }
         ?: doc.selectFirst(".sheader .extra span.date")?.cleanText()?.let { year.find(it)?.value?.toIntOrNull() }
@@ -150,12 +155,18 @@ object OnlyKDramaParser {
             .joinToString("\n\n").takeIf { it.isNotBlank() }
     }
 
+    private const val GENRE_LINKS = ".sgeneros a, .cb-genres a"
+
+    /** Upload tags (`10bit File`, `1080p`) and the site's `Koren Drama` typo are cleaned out of the genre links. */
     fun genres(doc: Document): List<String> =
-        doc.select(".sgeneros a").map { it.cleanText() }.filter { it.isNotBlank() && it.lowercase() !in fileTags }
+        doc.select(GENRE_LINKS).map { it.cleanText() }
+            .filter { it.isNotBlank() && it.lowercase() !in fileTags }
+            .map { if (it.equals("Koren Drama", ignoreCase = true)) "Korean Drama" else it }
+            .distinct()
 
     /** `Ongoing` / `Completed` are genre links; null when neither is set. */
     fun ongoing(doc: Document): Boolean? {
-        val all = doc.select(".sgeneros a").map { it.cleanText().lowercase() }
+        val all = doc.select(GENRE_LINKS).map { it.cleanText().lowercase() }
         return when {
             "ongoing" in all -> true
             "completed" in all -> false
@@ -176,6 +187,36 @@ object OnlyKDramaParser {
      * episode, `COMPLETE`, `/pack/`) and links to captcha hosts are dropped.
      */
     fun entries(doc: Document): List<OkEntry> {
+        val rows = doc.select(".kdl-trow")
+        if (rows.isNotEmpty()) return rows.flatMap { directoryEntries(it) }
+        return legacyEntries(doc)
+    }
+
+    /**
+     * The current download directory: one `.kdl-trow` per release with its file name (`.kdl-fn`), the episode it
+     * belongs to (`data-sp-ep`, `mv` for a movie) and a `.kdl-host` link per file host. Rows of the `Packs & ZIPs`
+     * pane (`is-bnd`) are whole seasons and are dropped.
+     */
+    private fun directoryEntries(row: Element): List<OkEntry> {
+        if (row.hasClass("is-bnd")) return emptyList()
+        val label = row.selectFirst(".kdl-fn")?.cleanText().orEmpty()
+        val name = label.replace(size, "").trim().trimEnd('–', '-').trim()
+        val fileSize = size.find(label)?.groupValues?.get(1) ?: row.selectFirst(".kdl-sz")?.cleanText()?.takeIf { it.isNotBlank() }
+        val tag = row.attr("data-sp-ep").trim()
+        val se = seasonEpisode.find(name)
+        val (season, episode) = when {
+            tag.equals("mv", ignoreCase = true) -> null to null
+            tag.toIntOrNull() != null -> (se?.groupValues?.get(1)?.toInt() ?: 1) to tag.toInt()
+            se != null -> se.groupValues[1].toInt() to se.groupValues[2].toInt()
+            else -> return emptyList()
+        }
+        return row.select("a.kdl-host[href]").map { it.attr("href").trim() }
+            .filter { host(it) != Host.OTHER }
+            .map { OkEntry(season, episode, OkFile(name = name, size = fileSize, url = it)) }
+    }
+
+    /** Posts from before the directory: links labelled with their file name, episodes from the name or an `Episode N` heading. */
+    private fun legacyEntries(doc: Document): List<OkEntry> {
         val body = doc.selectFirst("div[itemprop=description]") ?: doc.selectFirst("div.wp-content") ?: return emptyList()
         var heading: Int? = null
         val entries = mutableListOf<OkEntry>()
@@ -222,13 +263,14 @@ object OnlyKDramaParser {
     }?.attr("href")
 
     /**
-     * XCloud server list: `Download [Cloud]` and `Download [20GBPS]` (`/apis/cloud/redirect/…`, `/apis/cloud2/…`) 302 to presigned R2
-     * files. The others go to GoFile or to hosts that were not resolved.
+     * XCloud server list: `Download [Cloud]` (`/redirect/cloud/…`; `/apis/cloud/redirect/…` and `[20GBPS]` `/apis/cloud2/…` before
+     * 2026-12) 302s to a presigned R2 file that serves ranges. The others go to Telegram, a Google Photos page (`10Gbps`) or a
+     * worker that answers 403 (`Server`).
      */
     fun xcloudMirrors(doc: Document, base: String): List<Pair<String, String>> = doc.select("a[href]").mapNotNull { a ->
         val text = a.cleanText()
         val href = a.attr("href")
-        if (!text.startsWith("Download [") || "/apis/cloud" !in href) return@mapNotNull null
+        if (!text.startsWith("Download [") || ("/apis/cloud" !in href && "/redirect/cloud/" !in href)) return@mapNotNull null
         text.substringAfter('[').substringBefore(']').trim() to absolute(href, base)
     }
 }
