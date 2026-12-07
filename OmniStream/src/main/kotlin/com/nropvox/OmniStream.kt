@@ -250,6 +250,9 @@ class OmniStream : MainAPI() {
                         "Movy", subs, links)
                 }
             },
+            "ArrowTV" to { subs, links ->
+                find()?.let { link -> ArrowTvSource.load(ArrowTvLink(link.id, link.type, link.season, link.episode), "ArrowTV", subs, links) }
+            },
             "7Movies" to { subs, links ->
                 find()?.let { link -> SevenMoviesSource.load(SevenLink(link.id, link.type, link.season, link.episode), "7Movies", subs, links) }
             },

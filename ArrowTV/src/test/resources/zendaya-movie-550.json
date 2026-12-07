@@ -1,0 +1,8 @@
+{
+  "source": {
+    "source": "zendaya",
+    "label": "Zendaya",
+    "url": "https://proxy.yenime.net/manifest.mpd?url=https%3A%2F%2Fsbcdnw.hakunaymatata.com%2Fdash%2F7148079028095045304_0_0_480_h265_876%2Findex_web.mpd&t=eyJiIjoiaHR0cHM6Ly9zYmNkbncuaGFrdW5heW1hdGF0YS5jb20vZGFzaC83MTQ4MDc5MDI4MDk1MDQ1MzA0XzBfMF80ODBfaDI2NV84NzYvIiwiYyI6IkVkZ2UtQ2FjaGUtQ29va2llPXVybHByZWZpeD1hSFIwY0hNNkx5OXpZbU5rYm5jdWFHRnJkVzVoZVcxaGRHRjBZUzVqYjIwdlpHRnphQzgzTVRRNE1EYzVNREk0TURrMU1EUTFNekEwWHpCZk1GODBPREJmYURJMk5WODROell2OnNpZ249YzY0NWI4OTlmZGQ5NWMxY2YyY2M3MWEyMjExYjQ4MWM6dD0xNzk2NjA0MjczIiwiaCI6IlgtTUItVG9rZW4iLCJyIjp7InN1YmplY3RJZCI6IjcxNDgwNzkwMjgwOTUwNDUzMDQiLCJzZSI6MCwiZXAiOjAsInNsdWciOiJmaWdodC1jbHViLW9tcG5NTmRoMnc4In19",
+    "type": "dash"
+  }
+}
