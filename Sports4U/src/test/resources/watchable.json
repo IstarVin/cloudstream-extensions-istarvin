@@ -1,0 +1,934 @@
+{
+ "data": [
+  {
+   "best": {
+    "en": "ESPN+ 038",
+    "fi": "Telia FI 06",
+    "fr": "TVA Sports",
+    "sv": "TeliaPlay SE 18"
+   },
+   "id": "espn:hockey:nhl:401892878",
+   "languages": [
+    "en",
+    "sv",
+    "fi",
+    "fr"
+   ],
+   "streams": 6,
+   "top": "ESPN+ 038"
+  },
+  {
+   "best": {
+    "any": "TSN+ 64",
+    "de": "SOCCER PPV 10",
+    "en": "SOCCER PPV 20",
+    "es": "SOCCER PPV 12",
+    "fr": "SOCCER PPV 16",
+    "nl": "SOCCER PPV 11",
+    "pt": "SOCCER PPV 11",
+    "sv": "SOCCER PPV 12"
+   },
+   "id": "espn:basketball:nba:401937104",
+   "languages": [
+    "en",
+    "de",
+    "nl",
+    "fr",
+    "es",
+    "sv",
+    "pt"
+   ],
+   "streams": 9,
+   "top": "TSN+ 64"
+  },
+  {
+   "best": {
+    "any": "NBA 03",
+    "de": "SOCCER PPV 12",
+    "en": "NBA PASS PPV 3",
+    "es": "SOCCER PPV 14",
+    "fr": "SOCCER PPV 19",
+    "nl": "SOCCER PPV 13",
+    "pt": "SOCCER PPV 14",
+    "sv": "SOCCER PPV 14"
+   },
+   "id": "espn:basketball:nba:401937105",
+   "languages": [
+    "en",
+    "de",
+    "nl",
+    "fr",
+    "es",
+    "sv",
+    "pt"
+   ],
+   "streams": 9,
+   "top": "NBA PASS PPV 3"
+  },
+  {
+   "best": {
+    "any": "NBA 04",
+    "de": "SOCCER PPV 11",
+    "en": "SOCCER PPV 23",
+    "es": "SOCCER PPV 13",
+    "fr": "SOCCER PPV 18",
+    "nl": "SOCCER PPV 12",
+    "pt": "SOCCER PPV 13",
+    "sv": "SOCCER PPV 15"
+   },
+   "id": "espn:basketball:nba:401937106",
+   "languages": [
+    "en",
+    "de",
+    "nl",
+    "fr",
+    "es",
+    "sv",
+    "pt"
+   ],
+   "streams": 8,
+   "top": "NBA 04"
+  },
+  {
+   "best": {
+    "en": "ESPN+ 076"
+   },
+   "id": "espn:basketball:mens-college-basketball:401918458",
+   "languages": [
+    "en"
+   ],
+   "streams": 1,
+   "top": "ESPN+ 076"
+  },
+  {
+   "best": {
+    "en": "SOCCER PPV 36"
+   },
+   "id": "espn:basketball:womens-college-basketball:401920263",
+   "languages": [
+    "en"
+   ],
+   "streams": 1,
+   "top": "SOCCER PPV 36"
+  },
+  {
+   "best": {
+    "en": "ESPN+ PPV 40"
+   },
+   "id": "espn:basketball:womens-college-basketball:401923483",
+   "languages": [
+    "en"
+   ],
+   "streams": 2,
+   "top": "ESPN+ PPV 40"
+  },
+  {
+   "best": {
+    "any": "Ruutu 03",
+    "cs": "Nova Sport 2",
+    "de": "RTL+ PPV 3",
+    "en": "Sky Sports Main Event",
+    "es": "SOCCER PPV 10",
+    "fr": "beIN SPORTS 2",
+    "pt": "SOCCER PPV 7",
+    "sr": "ARENA PREMIUM 2",
+    "sv": "TeliaPlay SE 20"
+   },
+   "id": "espn:football:nfl:401873108",
+   "languages": [
+    "fr",
+    "en",
+    "cs",
+    "sr",
+    "de",
+    "sv",
+    "es",
+    "pt"
+   ],
+   "streams": 10,
+   "top": "beIN SPORTS 2"
+  },
+  {
+   "best": {
+    "cs": "Nova Sport 1",
+    "en": "ESPN+ 085",
+    "fi": "Telia FI 08",
+    "fr": "TVA Sports",
+    "sv": "TeliaPlay SE 22"
+   },
+   "id": "espn:hockey:nhl:401892880",
+   "languages": [
+    "cs",
+    "fi",
+    "en",
+    "sv",
+    "fr"
+   ],
+   "streams": 5,
+   "top": "Nova Sport 1"
+  },
+  {
+   "best": {
+    "any": "NCAAB 15",
+    "en": "ESPN+ 088"
+   },
+   "id": "espn:basketball:mens-college-basketball:401925882",
+   "languages": [
+    "en"
+   ],
+   "streams": 2,
+   "top": "NCAAB 15"
+  },
+  {
+   "best": {
+    "da": "DISNEY+ PPV 5",
+    "de": "DISNEY+ PPV 4",
+    "en": "SEC Network",
+    "sv": "TeliaPlay SE 21"
+   },
+   "id": "espn:basketball:mens-college-basketball:401906810",
+   "languages": [
+    "sv",
+    "de",
+    "da",
+    "en"
+   ],
+   "streams": 6,
+   "top": "TeliaPlay SE 21"
+  },
+  {
+   "best": {
+    "en": "ESPN+ 094"
+   },
+   "id": "espn:basketball:womens-college-basketball:401906070",
+   "languages": [
+    "en"
+   ],
+   "streams": 2,
+   "top": "ESPN+ 094"
+  }
+ ],
+ "meta": {
+  "checked": 645,
+  "generatedAt": "2026-12-08T02:51:56.781Z",
+  "hours": 36,
+  "officialLeagues": {
+   "espn:cricket:1551603": {
+    "name": "Cricket South Africa on YouTube",
+    "cost": "free"
+   },
+   "espn:cricket:1554057": {
+    "name": "Cricket South Africa on YouTube",
+    "cost": "free"
+   },
+   "espn:cricket:1554058": {
+    "name": "Cricket South Africa on YouTube",
+    "cost": "free"
+   },
+   "espn:cricket:1561011": {
+    "name": "Pakistan Cricket on YouTube",
+    "cost": "free"
+   },
+   "espn:cricket:19990": {
+    "name": "Cricket Nepal on YouTube",
+    "cost": "free"
+   },
+   "espn:cricket:21185": {
+    "name": "Cricket South Africa on YouTube",
+    "cost": "free"
+   },
+   "espn:cricket:24892": {
+    "name": "Cricket South Africa on YouTube",
+    "cost": "free"
+   },
+   "espn:cricket:8043": {
+    "name": "cricket.com.au",
+    "cost": "free"
+   },
+   "espn:cricket:8794": {
+    "name": "Zimbabwe Cricket on YouTube",
+    "cost": "free"
+   },
+   "espn:cricket:8828": {
+    "name": "NZC TV on YouTube",
+    "cost": "free"
+   },
+   "espn:cricket:8838": {
+    "name": "Zimbabwe Cricket on YouTube",
+    "cost": "free"
+   },
+   "espn:lacrosse:nll": {
+    "name": "FloLacrosse",
+    "cost": "paid"
+   },
+   "espn:soccer:arg.2": {
+    "name": "LPF Play",
+    "cost": "paid"
+   },
+   "espn:soccer:arg.3": {
+    "name": "LPF Play",
+    "cost": "paid"
+   },
+   "espn:soccer:fifa.intercontinental_cup": {
+    "name": "FIFA+",
+    "cost": "registration"
+   },
+   "espn:soccer:fifa.world.u17": {
+    "name": "FIFA+",
+    "cost": "registration"
+   },
+   "espn:soccer:ita.2": {
+    "name": "LaB Channel",
+    "cost": "paid"
+   },
+   "espn:soccer:ven.1": {
+    "name": "Liga FUTVE on YouTube",
+    "cost": "free"
+   },
+   "espn:tennis:1038-2026": {
+    "name": "WTA Unlocked",
+    "cost": "registration"
+   },
+   "espn:tennis:801-2026": {
+    "name": "WTA Unlocked",
+    "cost": "registration"
+   },
+   "s365:19": {
+    "name": "LBATV",
+    "cost": "paid"
+   },
+   "s365:329": {
+    "name": "EuroLeague TV",
+    "cost": "paid"
+   },
+   "s365:331": {
+    "name": "FIBA on YouTube",
+    "cost": "free"
+   },
+   "s365:397": {
+    "name": "PFL Ukraine on YouTube",
+    "cost": "free"
+   },
+   "s365:399": {
+    "name": "TVCOM.cz",
+    "cost": "free"
+   },
+   "s365:400": {
+    "name": "LNP Pass",
+    "cost": "paid"
+   },
+   "s365:403": {
+    "name": "Basquet Pass",
+    "cost": "paid"
+   },
+   "s365:406": {
+    "name": "HKS TV",
+    "cost": "free"
+   },
+   "s365:536": {
+    "name": "ASOBAL TV",
+    "cost": "paid"
+   },
+   "s365:542": {
+    "name": "EHFTV",
+    "cost": "paid"
+   },
+   "s365:5444": {
+    "name": "BFF on YouTube",
+    "cost": "free"
+   },
+   "s365:5466": {
+    "name": "polskihokej.tv",
+    "cost": "paid"
+   },
+   "s365:5511": {
+    "name": "NIFL TV",
+    "cost": "paid"
+   },
+   "s365:5522": {
+    "name": "Prva liga Srbije on YouTube",
+    "cost": "free"
+   },
+   "s365:5552": {
+    "name": "BalONcesto TV",
+    "cost": ""
+   },
+   "s365:5577": {
+    "name": "Cymru Football TV",
+    "cost": "paid"
+   },
+   "s365:5601": {
+    "name": "NBL Bulgaria on YouTube",
+    "cost": "free"
+   },
+   "s365:5623": {
+    "name": "NBA App",
+    "cost": "free"
+   },
+   "s365:5628": {
+    "name": "Erovnuli Liga on YouTube",
+    "cost": "free"
+   },
+   "s365:5640": {
+    "name": "Armenian Premier League on YouTube",
+    "cost": "free"
+   },
+   "s365:565": {
+    "name": "JFA TV",
+    "cost": "free"
+   },
+   "s365:5666": {
+    "name": "Uzbekistan PFL on YouTube",
+    "cost": "free"
+   },
+   "s365:569": {
+    "name": "EuroLeague TV",
+    "cost": "paid"
+   },
+   "s365:5705": {
+    "name": "EuroVolley TV",
+    "cost": "paid"
+   },
+   "s365:5706": {
+    "name": "EuroVolley TV",
+    "cost": "paid"
+   },
+   "s365:5707": {
+    "name": "EuroVolley TV",
+    "cost": "paid"
+   },
+   "s365:5708": {
+    "name": "EuroVolley TV",
+    "cost": "paid"
+   },
+   "s365:5709": {
+    "name": "EuroVolley TV",
+    "cost": "paid"
+   },
+   "s365:5712": {
+    "name": "LNVtv",
+    "cost": "paid"
+   },
+   "s365:5715": {
+    "name": "LNVtv",
+    "cost": "paid"
+   },
+   "s365:5722": {
+    "name": "BeisbolPlay",
+    "cost": "paid"
+   },
+   "s365:5723": {
+    "name": "Volleyball World TV",
+    "cost": "paid"
+   },
+   "s365:5734": {
+    "name": "volley.ru",
+    "cost": "paid"
+   },
+   "s365:5747": {
+    "name": "FPV Livestreams",
+    "cost": "free"
+   },
+   "s365:5750": {
+    "name": "LAOLA1",
+    "cost": "free"
+   },
+   "s365:5757": {
+    "name": "Volej.TV",
+    "cost": "free"
+   },
+   "s365:5765": {
+    "name": "Eyecons",
+    "cost": "registration"
+   },
+   "s365:5766": {
+    "name": "TVF Voleybol TV",
+    "cost": "free"
+   },
+   "s365:5774": {
+    "name": "VolleyTV",
+    "cost": "paid"
+   },
+   "s365:5778": {
+    "name": "FRVTv",
+    "cost": "free"
+   },
+   "s365:5779": {
+    "name": "volley.ru",
+    "cost": "paid"
+   },
+   "s365:5785": {
+    "name": "EsVóley on Siroko TV",
+    "cost": "free"
+   },
+   "s365:5787": {
+    "name": "NBB on YouTube",
+    "cost": "free"
+   },
+   "s365:5804": {
+    "name": "AzPFL on YouTube",
+    "cost": "free"
+   },
+   "s365:5835": {
+    "name": "LNB TV",
+    "cost": "free"
+   },
+   "s365:5838": {
+    "name": "EuroVolley TV",
+    "cost": "paid"
+   },
+   "s365:5880": {
+    "name": "MLB.TV",
+    "cost": "paid"
+   },
+   "s365:5893": {
+    "name": "basketballaustria.tv",
+    "cost": ""
+   },
+   "s365:5897": {
+    "name": "SPORTEUROPE.TV",
+    "cost": ""
+   },
+   "s365:5900": {
+    "name": "Hunbasket.tv",
+    "cost": "paid"
+   },
+   "s365:5910": {
+    "name": "Swiss Basketball TV on YouTube",
+    "cost": "free"
+   },
+   "s365:5916": {
+    "name": "FIBA on YouTube",
+    "cost": "free"
+   },
+   "s365:5918": {
+    "name": "SBL Dam Play",
+    "cost": "paid"
+   },
+   "s365:5934": {
+    "name": "HKS TV",
+    "cost": "free"
+   },
+   "s365:6182": {
+    "name": "HandballTV",
+    "cost": "paid"
+   },
+   "s365:6224": {
+    "name": "LPF Play",
+    "cost": "paid"
+   },
+   "s365:6255": {
+    "name": "PFL on YouTube",
+    "cost": "free"
+   },
+   "s365:6282": {
+    "name": "FIBA on YouTube",
+    "cost": "free"
+   },
+   "s365:6297": {
+    "name": "UEFA.tv",
+    "cost": "registration"
+   },
+   "s365:638": {
+    "name": "BFF on YouTube",
+    "cost": "free"
+   },
+   "s365:6391": {
+    "name": "BasketballTV (DAZN)",
+    "cost": "paid"
+   },
+   "s365:642": {
+    "name": "TIPOS TV",
+    "cost": ""
+   },
+   "s365:6817": {
+    "name": "EuroLeague Women on YouTube",
+    "cost": "free"
+   },
+   "s365:6896": {
+    "name": "BFF TV on YouTube",
+    "cost": "free"
+   },
+   "s365:6914": {
+    "name": "Challenger TV",
+    "cost": "free"
+   },
+   "s365:6944": {
+    "name": "FRB TV on YouTube",
+    "cost": "free"
+   },
+   "s365:6981": {
+    "name": "DirekteSport",
+    "cost": "paid"
+   },
+   "s365:7183": {
+    "name": "Volleyball World TV",
+    "cost": "paid"
+   },
+   "s365:7202": {
+    "name": "IBBA TV",
+    "cost": "registration"
+   },
+   "s365:7260": {
+    "name": "Canal 11",
+    "cost": "paid"
+   },
+   "s365:7263": {
+    "name": "Hellenic Basketball on YouTube",
+    "cost": "free"
+   },
+   "s365:7277": {
+    "name": "BCL Americas on YouTube",
+    "cost": "free"
+   },
+   "s365:7561": {
+    "name": "ESAP TV",
+    "cost": "free"
+   },
+   "s365:7712": {
+    "name": "LPF Play",
+    "cost": "paid"
+   },
+   "s365:7734": {
+    "name": "Titani.tv",
+    "cost": "registration"
+   },
+   "s365:7776": {
+    "name": "BNXT TV",
+    "cost": "paid"
+   },
+   "s365:7862": {
+    "name": "Challenger TV",
+    "cost": "free"
+   },
+   "s365:7897": {
+    "name": "TVF Voleybol TV",
+    "cost": "free"
+   },
+   "s365:7899": {
+    "name": "Challenger TV",
+    "cost": "free"
+   },
+   "s365:7927": {
+    "name": "Canal 11",
+    "cost": "paid"
+   },
+   "s365:8010": {
+    "name": "OSSRB on YouTube",
+    "cost": "free"
+   },
+   "s365:8011": {
+    "name": "OSSRB on YouTube",
+    "cost": "free"
+   },
+   "s365:8017": {
+    "name": "EsVóley on Siroko TV",
+    "cost": "free"
+   },
+   "s365:8032": {
+    "name": "Volej.TV",
+    "cost": "free"
+   },
+   "s365:8108": {
+    "name": "Liga Puerto Rico PRO on YouTube",
+    "cost": "free"
+   },
+   "s365:8293": {
+    "name": "Volej.TV",
+    "cost": "free"
+   },
+   "s365:8294": {
+    "name": "Volej.TV",
+    "cost": "free"
+   },
+   "s365:8311": {
+    "name": "BLÍ Livestreams",
+    "cost": "free"
+   },
+   "s365:8322": {
+    "name": "Eyecons",
+    "cost": "registration"
+   },
+   "s365:8327": {
+    "name": "DirekteSport",
+    "cost": "paid"
+   },
+   "s365:8329": {
+    "name": "DirekteSport",
+    "cost": "paid"
+   },
+   "s365:8331": {
+    "name": "BLÍ Livestreams",
+    "cost": "free"
+   },
+   "s365:8333": {
+    "name": "volleyballarena.tv",
+    "cost": "free"
+   },
+   "s365:8334": {
+    "name": "volleyballarena.tv",
+    "cost": "free"
+   },
+   "s365:8335": {
+    "name": "SlovakVolleyball",
+    "cost": "free"
+   },
+   "s365:8338": {
+    "name": "OSSRB on YouTube",
+    "cost": "free"
+   },
+   "s365:8339": {
+    "name": "OSSRB on YouTube",
+    "cost": "free"
+   },
+   "s365:8341": {
+    "name": "SlovakVolleyball",
+    "cost": "free"
+   },
+   "s365:8356": {
+    "name": "VolleyTV",
+    "cost": "paid"
+   },
+   "s365:8364": {
+    "name": "FRVTv",
+    "cost": "free"
+   },
+   "s365:8366": {
+    "name": "hunvolley.tv",
+    "cost": "free"
+   },
+   "s365:8374": {
+    "name": "hunvolley.tv",
+    "cost": "free"
+   },
+   "s365:8379": {
+    "name": "HOS TV",
+    "cost": "free"
+   },
+   "s365:8380": {
+    "name": "HOS TV",
+    "cost": "free"
+   },
+   "s365:8383": {
+    "name": "FPV Livestreams",
+    "cost": "free"
+   },
+   "s365:8402": {
+    "name": "IVA TV",
+    "cost": "registration"
+   },
+   "s365:8405": {
+    "name": "SlovakVolleyball",
+    "cost": "free"
+   },
+   "s365:8418": {
+    "name": "Lotto Volley League",
+    "cost": "registration"
+   },
+   "s365:8435": {
+    "name": "QVA Livestreams",
+    "cost": "free"
+   },
+   "s365:8437": {
+    "name": "IVA TV",
+    "cost": "registration"
+   },
+   "s365:8439": {
+    "name": "ESAP TV",
+    "cost": "free"
+   },
+   "s365:8443": {
+    "name": "Challenger TV",
+    "cost": "free"
+   },
+   "s365:8445": {
+    "name": "Lotto Volley League",
+    "cost": "registration"
+   },
+   "s365:8461": {
+    "name": "Kazakhstan Volleyball on YouTube",
+    "cost": "free"
+   },
+   "s365:8464": {
+    "name": "LAOLA1",
+    "cost": "free"
+   },
+   "s365:8465": {
+    "name": "LAOLA1",
+    "cost": "free"
+   },
+   "s365:8488": {
+    "name": "LNVtv",
+    "cost": "paid"
+   },
+   "s365:8554": {
+    "name": "Volley Lebanon Live on YouTube",
+    "cost": "free"
+   },
+   "s365:8602": {
+    "name": "Challenger TV",
+    "cost": "free"
+   },
+   "s365:8606": {
+    "name": "Challenger TV",
+    "cost": "free"
+   },
+   "s365:8691": {
+    "name": "Challenger TV",
+    "cost": "free"
+   },
+   "s365:8709": {
+    "name": "Challenger TV",
+    "cost": "free"
+   },
+   "s365:8710": {
+    "name": "Challenger TV",
+    "cost": "free"
+   },
+   "s365:8883": {
+    "name": "SAFF+",
+    "cost": "free"
+   },
+   "s365:8929": {
+    "name": "Challenger TV",
+    "cost": "free"
+   },
+   "s365:8947": {
+    "name": "WTA Unlocked",
+    "cost": "registration"
+   },
+   "s365:8948": {
+    "name": "WTA Unlocked",
+    "cost": "registration"
+   },
+   "s365:9174": {
+    "name": "Challenger TV",
+    "cost": "free"
+   },
+   "s365:92": {
+    "name": "FNL TV",
+    "cost": ""
+   },
+   "uefa:2008": {
+    "name": "UEFA.tv",
+    "cost": "registration"
+   },
+   "uefa:25": {
+    "name": "UEFA.tv",
+    "cost": "registration"
+   },
+   "uefa:27": {
+    "name": "UEFA.tv",
+    "cost": "registration"
+   },
+   "uefa:38": {
+    "name": "UEFA.tv",
+    "cost": "registration"
+   }
+  },
+  "seldomLeagues": [
+   "espn:cricket:1554058",
+   "espn:cricket:1560145",
+   "espn:cricket:1561011",
+   "espn:cricket:1564156",
+   "espn:cricket:19990",
+   "espn:cricket:21320",
+   "espn:soccer:bol.1",
+   "espn:soccer:ecu.1",
+   "espn:soccer:sco.2",
+   "espn:tennis:1038-2026",
+   "espn:tennis:801-2026",
+   "s365:112",
+   "s365:129",
+   "s365:145",
+   "s365:395",
+   "s365:399",
+   "s365:401",
+   "s365:405",
+   "s365:47",
+   "s365:475",
+   "s365:48",
+   "s365:5473",
+   "s365:5502",
+   "s365:551",
+   "s365:5511",
+   "s365:5522",
+   "s365:555",
+   "s365:5552",
+   "s365:5553",
+   "s365:5575",
+   "s365:5577",
+   "s365:5632",
+   "s365:5651",
+   "s365:5653",
+   "s365:5677",
+   "s365:5691",
+   "s365:5715",
+   "s365:5722",
+   "s365:5757",
+   "s365:5774",
+   "s365:5779",
+   "s365:5785",
+   "s365:5787",
+   "s365:5798",
+   "s365:5805",
+   "s365:5815",
+   "s365:5819",
+   "s365:5880",
+   "s365:5897",
+   "s365:5900",
+   "s365:5911",
+   "s365:5916",
+   "s365:6241",
+   "s365:636",
+   "s365:6364",
+   "s365:652",
+   "s365:66",
+   "s365:67",
+   "s365:6803",
+   "s365:6807",
+   "s365:6944",
+   "s365:6973",
+   "s365:7299",
+   "s365:7302",
+   "s365:7318",
+   "s365:7337",
+   "s365:7635",
+   "s365:7698",
+   "s365:7700",
+   "s365:7741",
+   "s365:7752",
+   "s365:7776",
+   "s365:7852",
+   "s365:7862",
+   "s365:7998",
+   "s365:8009",
+   "s365:8010",
+   "s365:8015",
+   "s365:8017",
+   "s365:8032",
+   "s365:8042",
+   "s365:8074",
+   "s365:8292",
+   "s365:8304",
+   "s365:8305",
+   "s365:8322",
+   "s365:8334",
+   "s365:8335",
+   "s365:8337",
+   "s365:8356",
+   "s365:8360",
+   "s365:8361",
+   "s365:8379",
+   "s365:8380",
+   "s365:8536",
+   "s365:8587",
+   "s365:90",
+   "s365:9142",
+   "s365:9174",
+   "s365:9178",
+   "s365:92"
+  ],
+  "total": 207
+ }
+}

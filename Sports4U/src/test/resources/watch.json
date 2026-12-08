@@ -1,0 +1,660 @@
+{
+ "data": {
+  "enabled": true,
+  "ended": false,
+  "pending": false,
+  "best": {
+   "ref": "57p-NgB7zhFjWTh2BE_SQlfgrcem_-_AIRDEzkVm5uZp94k31PGc5tEwR2G5HX1aTQlsLQ",
+   "streamId": "2153062",
+   "streamUrl": "/watch/57p-NgB7zhFjWTh2BE_SQlfgrcem_-_AIRDEzkVm5uZp94k31PGc5tEwR2G5HX1aTQlsLQ/live.m3u8",
+   "name": "US (ESPN+ 038) | Columbus Blue Jackets vs. Tampa Bay Lightning Dec 07 6:30PM ET (2026-12-07 18:30:00)",
+   "category": "US| ESPN+ PPV",
+   "epgId": null,
+   "quality": null,
+   "hevc": false,
+   "language": "en",
+   "area": {
+    "country": "US",
+    "region": null
+   },
+   "channelId": null,
+   "channelName": "ESPN+ 038",
+   "method": "slot",
+   "verified": true,
+   "evidence": null,
+   "via": "slot",
+   "health": {
+    "status": "good",
+    "reason": null,
+    "badFor": null,
+    "media": null,
+    "browser": null,
+    "kbps": 3717
+   },
+   "tier": "1B",
+   "groupId": "68dcb4d4c572"
+  },
+  "fallback": null,
+  "languages": [
+   "en",
+   "sv",
+   "fi",
+   "fr"
+  ],
+  "groups": [
+   {
+    "id": "68dcb4d4c572",
+    "label": "ESPN+ 038",
+    "language": "en",
+    "channelId": null,
+    "tier": "1B",
+    "evidence": {
+     "kind": "slot",
+     "detail": "US (ESPN+ 038) | Columbus Blue Jackets vs. Tampa Bay Lightning Dec 07 6:30PM ET (2026-12-07 18:30:00) (2026-12-07T23:30:00.000Z)",
+     "start": "2026-12-07T23:30:00Z"
+    },
+    "streams": [
+     {
+      "ref": "57p-NgB7zhFjWTh2BE_SQlfgrcem_-_AIRDEzkVm5uZp94k31PGc5tEwR2G5HX1aTQlsLQ",
+      "streamId": "2153062",
+      "streamUrl": "/watch/57p-NgB7zhFjWTh2BE_SQlfgrcem_-_AIRDEzkVm5uZp94k31PGc5tEwR2G5HX1aTQlsLQ/live.m3u8",
+      "name": "US (ESPN+ 038) | Columbus Blue Jackets vs. Tampa Bay Lightning Dec 07 6:30PM ET (2026-12-07 18:30:00)",
+      "category": "US| ESPN+ PPV",
+      "epgId": null,
+      "quality": null,
+      "hevc": false,
+      "language": "en",
+      "area": {
+       "country": "US",
+       "region": null
+      },
+      "channelId": null,
+      "channelName": "ESPN+ 038",
+      "method": "slot",
+      "verified": true,
+      "evidence": null,
+      "via": "slot",
+      "health": {
+       "status": "good",
+       "reason": null,
+       "badFor": null,
+       "media": null,
+       "browser": null,
+       "kbps": 3717
+      },
+      "tier": "1B",
+      "groupId": "68dcb4d4c572"
+     },
+     {
+      "ref": "NB7F9cOMBFtM0bPznQO4Zuew8KTwLESkG3OCJgTAJRqkYTqG0m_l-MTWkdXn2sV4bKI70A",
+      "streamId": "2153060",
+      "streamUrl": "/watch/NB7F9cOMBFtM0bPznQO4Zuew8KTwLESkG3OCJgTAJRqkYTqG0m_l-MTWkdXn2sV4bKI70A/live.m3u8",
+      "name": "US (ESPN+ 040) | Columbus Blue Jackets vs. Tampa Bay Lightning Dec 07 6:30PM ET (2026-12-07 18:30:10)",
+      "category": "US| ESPN+ PPV",
+      "epgId": null,
+      "quality": null,
+      "hevc": false,
+      "language": "en",
+      "area": {
+       "country": "US",
+       "region": null
+      },
+      "channelId": null,
+      "channelName": "ESPN+ 040",
+      "method": "slot",
+      "verified": true,
+      "evidence": null,
+      "via": "slot",
+      "health": {
+       "status": "good",
+       "reason": null,
+       "badFor": null,
+       "media": null,
+       "browser": null,
+       "kbps": 3485
+      },
+      "tier": "1B",
+      "groupId": "68dcb4d4c572"
+     }
+    ]
+   },
+   {
+    "id": "98e7d1e7c57e",
+    "label": "ESPN+ PPV 24",
+    "language": "en",
+    "channelId": null,
+    "tier": "1B",
+    "evidence": {
+     "kind": "slot",
+     "detail": "LIVE | COLUMBUS BLUE JACKETS VS. TAMPA BAY LIGHTNING | Mon 07 Dec 18:30 EST (US) | 8K EXCLUSIVE | US: ESPN+ PPV 24 (2026-12-07T23:30:00.000Z)",
+     "start": "2026-12-07T23:30:00Z"
+    },
+    "streams": [
+     {
+      "ref": "96uJi496pKKIiHQw4WpzsaEroaHcvM3eneuGKkyXafXt_fh89R3pl_dAQy_8L8g--kGaEQ",
+      "streamId": "1924706",
+      "streamUrl": "/watch/96uJi496pKKIiHQw4WpzsaEroaHcvM3eneuGKkyXafXt_fh89R3pl_dAQy_8L8g--kGaEQ/live.m3u8",
+      "name": "LIVE | COLUMBUS BLUE JACKETS VS. TAMPA BAY LIGHTNING | Mon 07 Dec 18:30 EST (US) | 8K EXCLUSIVE | US: ESPN+ PPV 24",
+      "category": "US| ESPN+ PPV ⱽᴵᴾ",
+      "epgId": null,
+      "quality": "4k",
+      "hevc": false,
+      "language": "en",
+      "area": {
+       "country": "US",
+       "region": null
+      },
+      "channelId": null,
+      "channelName": "ESPN+ PPV 24",
+      "method": "slot",
+      "verified": true,
+      "evidence": null,
+      "via": "slot",
+      "health": {
+       "status": "good",
+       "reason": null,
+       "badFor": null,
+       "media": null,
+       "browser": null,
+       "kbps": 5785
+      },
+      "tier": "1B",
+      "groupId": "98e7d1e7c57e"
+     }
+    ]
+   },
+   {
+    "id": "a3bfccb75eef",
+    "label": "SOCCER PPV 16",
+    "language": "en",
+    "channelId": null,
+    "tier": "1B-live",
+    "evidence": {
+     "kind": "live-slot",
+     "detail": "Live | Blue Jackets vs. Lightning | all | 8K EXCLUSIVE | CA: SOCCER PPV 16"
+    },
+    "streams": [
+     {
+      "ref": "2PsENBnH0_vvvgixDuS81LxqSCY17I105ZnDD6McTBEx3vMk6dbgGv60BLKzCRWQe-Z5og",
+      "streamId": "1939939",
+      "streamUrl": "/watch/2PsENBnH0_vvvgixDuS81LxqSCY17I105ZnDD6McTBEx3vMk6dbgGv60BLKzCRWQe-Z5og/live.m3u8",
+      "name": "Live | Blue Jackets vs. Lightning | all | 8K EXCLUSIVE | CA: SOCCER PPV 17",
+      "category": "CA| SOCCER PPV",
+      "epgId": null,
+      "quality": "4k",
+      "hevc": false,
+      "language": "en",
+      "area": {
+       "country": "CA",
+       "region": null
+      },
+      "channelId": null,
+      "channelName": "SOCCER PPV 17",
+      "method": "slot",
+      "verified": true,
+      "evidence": null,
+      "via": "slot",
+      "health": {
+       "status": "unknown",
+       "reason": null,
+       "badFor": null,
+       "media": {
+        "video": "h264",
+        "audio": [
+         "aac:eng"
+        ],
+        "browser": true
+       },
+       "browser": true,
+       "kbps": 0
+      },
+      "tier": "1B-live",
+      "groupId": "a3bfccb75eef"
+     },
+     {
+      "ref": "r7NVhXalp_L5GnzJLsuKIwpjRHMysec93tIpK83wW1ZFT8EbfkZcsIa73uCb4y1MHtQwjQ",
+      "streamId": "1939940",
+      "streamUrl": "/watch/r7NVhXalp_L5GnzJLsuKIwpjRHMysec93tIpK83wW1ZFT8EbfkZcsIa73uCb4y1MHtQwjQ/live.m3u8",
+      "name": "Live | Blue Jackets vs. Lightning | all | 8K EXCLUSIVE | CA: SOCCER PPV 16",
+      "category": "CA| SOCCER PPV",
+      "epgId": null,
+      "quality": "4k",
+      "hevc": false,
+      "language": "en",
+      "area": {
+       "country": "CA",
+       "region": null
+      },
+      "channelId": null,
+      "channelName": "SOCCER PPV 16",
+      "method": "slot",
+      "verified": true,
+      "evidence": null,
+      "via": "slot",
+      "health": {
+       "status": "unknown",
+       "reason": null,
+       "badFor": null,
+       "media": null,
+       "browser": null,
+       "kbps": 0
+      },
+      "tier": "1B-live",
+      "groupId": "a3bfccb75eef"
+     }
+    ]
+   },
+   {
+    "id": "a5e203f8619e",
+    "label": "TeliaPlay SE 18",
+    "language": "sv",
+    "channelId": null,
+    "tier": "1B",
+    "evidence": {
+     "kind": "slot",
+     "detail": "NHL: Tampa Bay Lightning vs Columbus Blue Jackets @ Dec 8 01:05 :TeliaPlay SE  18 (2026-12-08T00:05:00.000Z)",
+     "start": "2026-12-08T00:05:00Z"
+    },
+    "streams": [
+     {
+      "ref": "vk0deApwn48jWJzrQwXW9rLJBMC5bGZefOmbqPOjhnd9KmYGEng_eN3wAuXtdh-yWUzGdQ",
+      "streamId": "1704134",
+      "streamUrl": "/watch/vk0deApwn48jWJzrQwXW9rLJBMC5bGZefOmbqPOjhnd9KmYGEng_eN3wAuXtdh-yWUzGdQ/live.m3u8",
+      "name": "NHL: Tampa Bay Lightning vs Columbus Blue Jackets @ Dec 8 01:05 :TeliaPlay SE  18",
+      "category": "SE| PLAY+ PPV ⱽᴵᴾ",
+      "epgId": null,
+      "quality": null,
+      "hevc": false,
+      "language": "sv",
+      "area": {
+       "country": "SE",
+       "region": null
+      },
+      "channelId": null,
+      "channelName": "TeliaPlay SE 18",
+      "method": "slot",
+      "verified": true,
+      "evidence": null,
+      "via": "slot",
+      "health": {
+       "status": "good",
+       "reason": null,
+       "badFor": null,
+       "media": null,
+       "browser": null,
+       "kbps": 4132
+      },
+      "tier": "1B",
+      "groupId": "a5e203f8619e"
+     }
+    ]
+   },
+   {
+    "id": "7c486fd619f4",
+    "label": "Telia FI 06",
+    "language": "fi",
+    "channelId": null,
+    "tier": "1B",
+    "evidence": {
+     "kind": "slot",
+     "detail": "NHL: Tampa Bay Lightning vs Columbus Blue Jackets @ Dec 8 02:05 :Telia FI  06 (2026-12-08T00:05:00.000Z)",
+     "start": "2026-12-08T00:05:00Z"
+    },
+    "streams": [
+     {
+      "ref": "hz60fCAgd3Thw6CZG_ZNs72I7vES7GXL2T_juo2u0wRIvy3zQ_hiVLXiTbw0zfpQguD8OA",
+      "streamId": "1704247",
+      "streamUrl": "/watch/hz60fCAgd3Thw6CZG_ZNs72I7vES7GXL2T_juo2u0wRIvy3zQ_hiVLXiTbw0zfpQguD8OA/live.m3u8",
+      "name": "NHL: Tampa Bay Lightning vs Columbus Blue Jackets @ Dec 8 02:05 :Telia FI  06",
+      "category": "FI| PLAY+ PPV ⱽᴵᴾ",
+      "epgId": null,
+      "quality": null,
+      "hevc": false,
+      "language": "fi",
+      "area": {
+       "country": "FI",
+       "region": null
+      },
+      "channelId": null,
+      "channelName": "Telia FI 06",
+      "method": "slot",
+      "verified": true,
+      "evidence": null,
+      "via": "slot",
+      "health": {
+       "status": "good",
+       "reason": null,
+       "badFor": null,
+       "media": null,
+       "browser": null,
+       "kbps": 6236
+      },
+      "tier": "1B",
+      "groupId": "7c486fd619f4"
+     }
+    ]
+   },
+   {
+    "id": "eb701c561eae",
+    "label": "TVA Sports",
+    "language": "fr",
+    "channelId": "TVASports.ca",
+    "tier": "1D",
+    "evidence": {
+     "kind": "listing",
+     "detail": "nhl: TVA Sports"
+    },
+    "streams": [
+     {
+      "ref": "n3hnAyjYaN4xzxwIvi2OVOmhOosX5Aq5NLIu4S2ywy-PZcTVlxxH_GimtxCGHKgH2s-N",
+      "streamId": "498806",
+      "streamUrl": "/watch/n3hnAyjYaN4xzxwIvi2OVOmhOosX5Aq5NLIu4S2ywy-PZcTVlxxH_GimtxCGHKgH2s-N/live.m3u8",
+      "name": "CA: TVA SPORTS",
+      "category": "CA| CANADA ᴴᴰ/ᴿᴬᵂ ⁶⁰ᶠᵖˢ",
+      "epgId": "tvasports.ca",
+      "quality": null,
+      "hevc": false,
+      "language": "fr",
+      "area": {
+       "country": "CA",
+       "region": null
+      },
+      "channelId": "TVASports.ca",
+      "channelName": "TVA Sports",
+      "method": "epg-id",
+      "verified": true,
+      "evidence": {
+       "epgId": "tvasports.ca"
+      },
+      "via": "listing",
+      "broadcast": {
+       "channel": "TVA Sports",
+       "country": "CA",
+       "region": null,
+       "live": true
+      },
+      "health": {
+       "status": "good",
+       "reason": null,
+       "badFor": null,
+       "media": null,
+       "browser": null,
+       "kbps": 3926
+      },
+      "tier": "1D",
+      "groupId": "eb701c561eae"
+     }
+    ]
+   }
+  ],
+  "options": [
+   {
+    "ref": "57p-NgB7zhFjWTh2BE_SQlfgrcem_-_AIRDEzkVm5uZp94k31PGc5tEwR2G5HX1aTQlsLQ",
+    "streamId": "2153062",
+    "streamUrl": "/watch/57p-NgB7zhFjWTh2BE_SQlfgrcem_-_AIRDEzkVm5uZp94k31PGc5tEwR2G5HX1aTQlsLQ/live.m3u8",
+    "name": "US (ESPN+ 038) | Columbus Blue Jackets vs. Tampa Bay Lightning Dec 07 6:30PM ET (2026-12-07 18:30:00)",
+    "category": "US| ESPN+ PPV",
+    "epgId": null,
+    "quality": null,
+    "hevc": false,
+    "language": "en",
+    "area": {
+     "country": "US",
+     "region": null
+    },
+    "channelId": null,
+    "channelName": "ESPN+ 038",
+    "method": "slot",
+    "verified": true,
+    "evidence": null,
+    "via": "slot",
+    "health": {
+     "status": "good",
+     "reason": null,
+     "badFor": null,
+     "media": null,
+     "browser": null,
+     "kbps": 3717
+    },
+    "tier": "1B",
+    "groupId": "68dcb4d4c572"
+   },
+   {
+    "ref": "96uJi496pKKIiHQw4WpzsaEroaHcvM3eneuGKkyXafXt_fh89R3pl_dAQy_8L8g--kGaEQ",
+    "streamId": "1924706",
+    "streamUrl": "/watch/96uJi496pKKIiHQw4WpzsaEroaHcvM3eneuGKkyXafXt_fh89R3pl_dAQy_8L8g--kGaEQ/live.m3u8",
+    "name": "LIVE | COLUMBUS BLUE JACKETS VS. TAMPA BAY LIGHTNING | Mon 07 Dec 18:30 EST (US) | 8K EXCLUSIVE | US: ESPN+ PPV 24",
+    "category": "US| ESPN+ PPV ⱽᴵᴾ",
+    "epgId": null,
+    "quality": "4k",
+    "hevc": false,
+    "language": "en",
+    "area": {
+     "country": "US",
+     "region": null
+    },
+    "channelId": null,
+    "channelName": "ESPN+ PPV 24",
+    "method": "slot",
+    "verified": true,
+    "evidence": null,
+    "via": "slot",
+    "health": {
+     "status": "good",
+     "reason": null,
+     "badFor": null,
+     "media": null,
+     "browser": null,
+     "kbps": 5785
+    },
+    "tier": "1B",
+    "groupId": "98e7d1e7c57e"
+   },
+   {
+    "ref": "2PsENBnH0_vvvgixDuS81LxqSCY17I105ZnDD6McTBEx3vMk6dbgGv60BLKzCRWQe-Z5og",
+    "streamId": "1939939",
+    "streamUrl": "/watch/2PsENBnH0_vvvgixDuS81LxqSCY17I105ZnDD6McTBEx3vMk6dbgGv60BLKzCRWQe-Z5og/live.m3u8",
+    "name": "Live | Blue Jackets vs. Lightning | all | 8K EXCLUSIVE | CA: SOCCER PPV 17",
+    "category": "CA| SOCCER PPV",
+    "epgId": null,
+    "quality": "4k",
+    "hevc": false,
+    "language": "en",
+    "area": {
+     "country": "CA",
+     "region": null
+    },
+    "channelId": null,
+    "channelName": "SOCCER PPV 17",
+    "method": "slot",
+    "verified": true,
+    "evidence": null,
+    "via": "slot",
+    "health": {
+     "status": "unknown",
+     "reason": null,
+     "badFor": null,
+     "media": {
+      "video": "h264",
+      "audio": [
+       "aac:eng"
+      ],
+      "browser": true
+     },
+     "browser": true,
+     "kbps": 0
+    },
+    "tier": "1B-live",
+    "groupId": "a3bfccb75eef"
+   },
+   {
+    "ref": "vk0deApwn48jWJzrQwXW9rLJBMC5bGZefOmbqPOjhnd9KmYGEng_eN3wAuXtdh-yWUzGdQ",
+    "streamId": "1704134",
+    "streamUrl": "/watch/vk0deApwn48jWJzrQwXW9rLJBMC5bGZefOmbqPOjhnd9KmYGEng_eN3wAuXtdh-yWUzGdQ/live.m3u8",
+    "name": "NHL: Tampa Bay Lightning vs Columbus Blue Jackets @ Dec 8 01:05 :TeliaPlay SE  18",
+    "category": "SE| PLAY+ PPV ⱽᴵᴾ",
+    "epgId": null,
+    "quality": null,
+    "hevc": false,
+    "language": "sv",
+    "area": {
+     "country": "SE",
+     "region": null
+    },
+    "channelId": null,
+    "channelName": "TeliaPlay SE 18",
+    "method": "slot",
+    "verified": true,
+    "evidence": null,
+    "via": "slot",
+    "health": {
+     "status": "good",
+     "reason": null,
+     "badFor": null,
+     "media": null,
+     "browser": null,
+     "kbps": 4132
+    },
+    "tier": "1B",
+    "groupId": "a5e203f8619e"
+   },
+   {
+    "ref": "hz60fCAgd3Thw6CZG_ZNs72I7vES7GXL2T_juo2u0wRIvy3zQ_hiVLXiTbw0zfpQguD8OA",
+    "streamId": "1704247",
+    "streamUrl": "/watch/hz60fCAgd3Thw6CZG_ZNs72I7vES7GXL2T_juo2u0wRIvy3zQ_hiVLXiTbw0zfpQguD8OA/live.m3u8",
+    "name": "NHL: Tampa Bay Lightning vs Columbus Blue Jackets @ Dec 8 02:05 :Telia FI  06",
+    "category": "FI| PLAY+ PPV ⱽᴵᴾ",
+    "epgId": null,
+    "quality": null,
+    "hevc": false,
+    "language": "fi",
+    "area": {
+     "country": "FI",
+     "region": null
+    },
+    "channelId": null,
+    "channelName": "Telia FI 06",
+    "method": "slot",
+    "verified": true,
+    "evidence": null,
+    "via": "slot",
+    "health": {
+     "status": "good",
+     "reason": null,
+     "badFor": null,
+     "media": null,
+     "browser": null,
+     "kbps": 6236
+    },
+    "tier": "1B",
+    "groupId": "7c486fd619f4"
+   },
+   {
+    "ref": "n3hnAyjYaN4xzxwIvi2OVOmhOosX5Aq5NLIu4S2ywy-PZcTVlxxH_GimtxCGHKgH2s-N",
+    "streamId": "498806",
+    "streamUrl": "/watch/n3hnAyjYaN4xzxwIvi2OVOmhOosX5Aq5NLIu4S2ywy-PZcTVlxxH_GimtxCGHKgH2s-N/live.m3u8",
+    "name": "CA: TVA SPORTS",
+    "category": "CA| CANADA ᴴᴰ/ᴿᴬᵂ ⁶⁰ᶠᵖˢ",
+    "epgId": "tvasports.ca",
+    "quality": null,
+    "hevc": false,
+    "language": "fr",
+    "area": {
+     "country": "CA",
+     "region": null
+    },
+    "channelId": "TVASports.ca",
+    "channelName": "TVA Sports",
+    "method": "epg-id",
+    "verified": true,
+    "evidence": {
+     "epgId": "tvasports.ca"
+    },
+    "via": "listing",
+    "broadcast": {
+     "channel": "TVA Sports",
+     "country": "CA",
+     "region": null,
+     "live": true
+    },
+    "health": {
+     "status": "good",
+     "reason": null,
+     "badFor": null,
+     "media": null,
+     "browser": null,
+     "kbps": 3926
+    },
+    "tier": "1D",
+    "groupId": "eb701c561eae"
+   }
+  ],
+  "listings": [
+   {
+    "channel": "ESPN+",
+    "country": "US",
+    "source": "espn"
+   },
+   {
+    "channel": "CBJNHL",
+    "country": "US",
+    "source": "espn"
+   },
+   {
+    "channel": "The Spot - MTN",
+    "country": "US",
+    "source": "espn"
+   },
+   {
+    "channel": "WWHO",
+    "country": "US",
+    "source": "espn"
+   },
+   {
+    "channel": "SN+",
+    "country": "CA",
+    "source": "nhl"
+   },
+   {
+    "channel": "TVA Sports",
+    "country": "CA",
+    "source": "nhl"
+   },
+   {
+    "channel": "The Spot",
+    "country": "US",
+    "source": "nhl"
+   },
+   {
+    "channel": "CBJHN",
+    "country": "US",
+    "source": "nhl"
+   },
+   {
+    "channel": "DAZN GB",
+    "country": "GB",
+    "source": "dazn"
+   },
+   {
+    "channel": "DAZN DE",
+    "country": "DE",
+    "source": "dazn"
+   },
+   {
+    "channel": "DAZN FR",
+    "country": "FR",
+    "source": "dazn"
+   },
+   {
+    "channel": "DAZN JP",
+    "country": "JP",
+    "source": "dazn"
+   },
+   {
+    "channel": "V Sport Premium",
+    "country": "SE",
+    "source": "daddylive"
+   }
+  ]
+ }
+}

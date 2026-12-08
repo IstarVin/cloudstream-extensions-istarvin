@@ -1,0 +1,16 @@
+{
+ "data": {
+  "enabled": true,
+  "ended": false,
+  "pending": true,
+  "best": null,
+  "fallback": null,
+  "languages": [],
+  "groups": [],
+  "options": [],
+  "listings": []
+ },
+ "meta": {
+  "language": "en"
+ }
+}

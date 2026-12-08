@@ -1,0 +1,86 @@
+{
+ "data": {
+  "id": "espn:cricket:1561011:1561040",
+  "ids": {
+   "espn": "cricket:1561011:1561040"
+  },
+  "slug": "faisalabad-region-vs-lahore-region-whites-2026-12-06",
+  "sport": "cricket",
+  "kind": "match",
+  "name": "Faisalabad Region vs Lahore Region Whites",
+  "shortName": "FSLB v LAHW",
+  "description": "27th Match, Quaid-e-Azam Trophy Gold at Islamabad, Dec 6-9 2026",
+  "league": {
+   "id": "espn:cricket:1561011",
+   "name": "Quaid-e-Azam Trophy Gold 2026/27",
+   "slug": "1561011",
+   "country": null,
+   "logo": null,
+   "season": null,
+   "round": "First-class"
+  },
+  "start": "2026-12-06T05:00:00Z",
+  "end": "2026-12-10T23:59:00Z",
+  "timeTbd": false,
+  "status": {
+   "state": "live",
+   "detail": "Live",
+   "clock": null,
+   "period": null
+  },
+  "competitors": [
+   {
+    "role": "home",
+    "type": "team",
+    "id": "espn:cricket:1561011:2706",
+    "altIds": [],
+    "name": "Faisalabad Region",
+    "shortName": null,
+    "abbreviation": "FSLB",
+    "logo": "https://a.espncdn.com/i/teamlogos/cricket/500/2706.png",
+    "color": null,
+    "country": null,
+    "score": "429/6",
+    "winner": false
+   },
+   {
+    "role": "away",
+    "type": "team",
+    "id": "espn:cricket:1561011:2858",
+    "altIds": [],
+    "name": "Lahore Region Whites",
+    "shortName": null,
+    "abbreviation": "LAHW",
+    "logo": "https://a.espncdn.com/i/teamlogos/cricket/500/2858.png",
+    "color": null,
+    "country": null,
+    "score": null,
+    "winner": false
+   }
+  ],
+  "venue": {
+   "name": "National Ground, Islamabad",
+   "city": null,
+   "country": null,
+   "image": null
+  },
+  "broadcasts": [],
+  "segments": [],
+  "parent": null,
+  "images": {
+   "thumb": null,
+   "poster": null,
+   "banner": null,
+   "fanart": null
+  },
+  "links": [
+   {
+    "rel": "espn",
+    "href": "https://www.espn.in/cricket/series/1561011/game/1561040/faisalabad-region-vs-lahore-region-whites-27th-match-"
+   }
+  ],
+  "sources": [
+   "espn"
+  ]
+ }
+}
