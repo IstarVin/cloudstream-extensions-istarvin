@@ -1,12 +1,12 @@
-version = 5
+version = 6
 
 cloudstream {
     authors = listOf("NropVox")
     language = "en"
-    description = "Hollywood, dual-audio and anime movies and series from MoviesMod. Plays the DriveSeed mirrors of every quality: Cloud (R2) and Direct (worker) seek; Instant (Google) cannot seek and starts slowly."
+    description = "Hollywood, dual-audio and anime movies and series from MoviesMod. Plays the DriveSeed mirrors of every quality: Cloud (R2) and Direct (worker) seek; Instant (Google) cannot seek, starts slowly, and may wait a few minutes for the site to hand out a fresh link."
     status = 1
     tvTypes = listOf("Movie", "TvSeries", "Anime")
-    iconUrl = "https://moviesmod.tw/wp-content/uploads/2024/06/favicon-3-200x200.png"
+    iconUrl = "https://moviesmod.free/wp-content/uploads/2022/10/moviesmod.png"
 
     isCrossPlatform = true
 }

@@ -2,12 +2,14 @@ package com.nropvox
 
 import com.lagradost.api.Log
 import com.lagradost.cloudstream3.amap
+import com.lagradost.cloudstream3.USER_AGENT
 import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.Qualities
 import com.lagradost.cloudstream3.utils.newExtractorLink
 import com.lagradost.nicehttp.NiceResponse
+import okhttp3.ConnectionPool
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -16,6 +18,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import org.jsoup.nodes.Document
+import java.io.IOException
 import java.net.URI
 import java.net.URLEncoder
 import java.util.Collections
@@ -27,14 +30,16 @@ import java.util.concurrent.TimeUnit
  * each file on R2 and behind a Google "Instant" mirror. Shared by the MoviesMod and OmniStream plugins.
  */
 object MoviesModSource {
-    // The site rotates its domain; the modpro, gate and DriveSeed hosts are always read from the page links.
-    const val SITE = "https://moviesmod.tw"
+    // The site rotates its domain (.tw, .fi and now .free, each redirecting to the next); the modpro, gate and DriveSeed
+    // hosts are always read from the page links.
+    const val SITE = "https://moviesmod.free"
 
     /** Where search goes: [SITE], unless a plugin learned the current domain at runtime. */
     @Volatile
     var site = SITE
     private const val TAG = "MoviesMod"
     private const val PROBE_TTL_MS = 10 * 60 * 1000L
+    private const val HOP_ATTEMPTS = 3
 
     /** One page of `/search/<q>/`, or null past the last page (a 404). */
     suspend fun search(query: String, page: Int = 1): Document? {
@@ -90,9 +95,9 @@ object MoviesModSource {
         val target = bypass(source.url) ?: return false
         val origin = originOf(target)
         // DriveSeed's /r?key= page only redirects to /file/<code> with a relative location.replace.
-        val first = app.get(target, timeout = 30L)
-        val filePage = MoviesModParser.redirect(first.text)?.let { app.get(absolute(origin, it), timeout = 30L) } ?: first
-        val file = MoviesModParser.driveFile(filePage.document)
+        val first = hop(target)
+        val filePage = (MoviesModParser.redirect(first.body) ?: first.location)?.let { hop(absolute(origin, it)) } ?: first
+        val file = MoviesModParser.driveFile(MoviesModParser.body(filePage.body, filePage.url))
         val label = MoviesModParser.tags(source.heading)
         val height = MoviesModParser.quality(file.name ?: source.heading).takeIf { it > 0 }
             ?: MoviesModParser.quality(source.heading).takeIf { it > 0 }
@@ -104,21 +109,25 @@ object MoviesModSource {
         cloud?.let { link(name, "Cloud", it, height) }
         val direct = file.direct?.let { directLink(it) }
         direct?.let { link(name, "Direct", it, height) }
-        val instant = file.instant?.let { safely("instant ${file.name}") {
-            app.get(it, allowRedirects = false, timeout = 30L).headers["location"]?.let { MoviesModParser.instantTarget(it) }
-        } }
+        // Two redirectors lead to Google's copy, whose URLs die within a minute: the link is a loopback URL that asks
+        // them again on every request (see [MoviesModLocalServer]). Asking once here only tells whether the file is there.
+        val live = listOfNotNull(file.instant, file.instantV2).filter { redirector ->
+            safely("instant ${file.name}") { hop(redirector).location?.let { MoviesModParser.instantTarget(it).startsWith("http") } } == true
+        }
+        val instant = live.takeIf { it.isNotEmpty() }?.let { MoviesModLocalServer.publish(it) }
         // Next to a seekable link Instant ranks as Unknown so the seekable one is picked; alone it keeps its height so
         // the best quality plays.
         instant?.let { link("$name Instant", "Instant (no seek)", it, if (cloud == null && direct == null) height else null) }
 
         val any = cloud != null || direct != null || instant != null
-        if (!any) Log.w(TAG, "No playable mirror on ${filePage.url} (${file.name})")
+        if (!any) Log.w(TAG, "No playable mirror on ${filePage.url} (${file.name}): cloud=${file.cloud != null} direct=${file.direct != null} instant=${file.instant != null}/${file.instantV2 != null}")
         return any
     }
 
     /** The worker link of `/wfile/<code>?type=1`, if it serves the file; per file it answers 206, 403 or 500. */
     private suspend fun directLink(wfile: String): String? = safely("direct $wfile") {
-        val url = MoviesModParser.workerLink(app.get("$wfile?type=1", timeout = 30L).document) ?: return@safely null
+        val page = hop("$wfile?type=1")
+        val url = MoviesModParser.workerLink(MoviesModParser.body(page.body, page.url)) ?: return@safely null
         url.takeIf { rangeStatus(it) == 206 }
     }
 
@@ -171,6 +180,46 @@ object MoviesModSource {
             .readTimeout(5, TimeUnit.SECONDS)
             .callTimeout(8, TimeUnit.SECONDS)
             .build()
+    }
+
+    private class Hop(val url: String, val code: Int, val location: String?, val body: String)
+
+    /**
+     * One DriveSeed or redirector request. On the test phone `app.get` to driveseed.org sometimes sat out its whole
+     * timeout through the app's pooled client while the same request answers in under a second otherwise, so these
+     * hops use their own unpooled client with a short timeout and try again on a fresh connection.
+     */
+    private suspend fun hop(url: String): Hop = withContext(Dispatchers.IO) {
+        var last: IOException? = null
+        repeat(HOP_ATTEMPTS) { attempt ->
+            try {
+                return@withContext hopClient.newCall(Request.Builder().url(url).header("User-Agent", USER_AGENT).build()).execute().use {
+                    Hop(url, it.code, it.header("location"), it.body.string().orEmpty())
+                }
+            } catch (e: IOException) {
+                last = e
+                Log.w(TAG, "hop ${URI(url).host} attempt ${attempt + 1} failed: ${e.message}")
+            }
+        }
+        throw last ?: IOException("hop $url failed")
+    }
+
+    /** Short-timeout, unpooled and without redirects; also what [MoviesModLocalServer] asks the Instant redirectors with. */
+    val hopClient by lazy {
+        app.baseClient.newBuilder()
+            .connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS))
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(8, TimeUnit.SECONDS)
+            .callTimeout(8, TimeUnit.SECONDS)
+            .build()
+    }
+
+    /** For the file itself: [hopClient] without its 8 s call limit, and following redirects. */
+    val streamClient by lazy {
+        hopClient.newBuilder().followRedirects(true).followSslRedirects(true).callTimeout(0, TimeUnit.SECONDS)
+            .connectTimeout(10, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).build()
     }
 
     private fun originOf(url: String) = URI(url).let { "${it.scheme}://${it.host}" }

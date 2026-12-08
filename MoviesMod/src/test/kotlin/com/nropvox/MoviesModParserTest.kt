@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Snippets trimmed from pages saved on 2026-10-28 (moviesmod.meme-recon/samples and raw). */
+/** Snippets trimmed from pages saved on 2026-10-28 (moviesmod.meme) and 2026-12-08 (moviesmod.free). */
 class MoviesModParserTest {
     private val base = "https://moviesmod.meme"
 
@@ -192,6 +192,62 @@ class MoviesModParserTest {
         assertEquals(
             "https://video-downloads.googleusercontent.com/ADGPM2kd",
             MoviesModParser.instantTarget("https://video-seed.dev/?url=https://video-downloads.googleusercontent.com/ADGPM2kd")
+        )
+    }
+
+    /** Trimmed from moviesmod.free and driveseed.org pages saved on 2026-12-08. */
+    @Test fun driveSeedFilePageWithTwoInstantRedirectors() {
+        val file = MoviesModParser.driveFile(MoviesModParser.body(
+            """<ul><li class="list-group-item" style="color: #fff;">Name : Dreamquil 2026 720p WEB-DL English MSubs MoviesMod.Free.mkv</li></ul>
+            <a href="https://pub-ec84ec27.r2.dev/7cdce5bc/Dreamquil%202026.mkv" target="_blank" class="btn btn-success"><i class="fas fa-arrow-down"></i> Cloud Download  </a>
+            <a href="/zfile/UNwNEl2PHv" target="_blank" class="btn btn-warning"><i class="fas fa-link"></i> Resume Cloud </a>
+            <a href="https://instant.video-gen.xyz/3923de60::466c2f06" target="_blank" class="btn btn-primary"><i class="fas fa-arrow-down"></i> Instant Download V2 </a>
+            <a href="https://cdn.video-gen.xyz/76ddec74::d95fabef" target="_blank" class="btn btn-danger"><i class="fas fa-arrow-down"></i> Instant Download  </a>
+            <a href="https://seedtg.xyz/?start=Mllq&amp;bot=tgcdn_bot" target="_blank" class="btn btn-info"><i class="fas fa-arrow-down"></i> Telegram File </a>
+            <a href="/login?ref=/file/UNwNEl2PHv" class="btn btn-primary"><i class="fas fa-sign-in-alt"></i> Login to download </a>
+            <a href="/wfile/UNwNEl2PHv" target="_blank" class="btn btn-outline-success"><i class="fas fa-link"></i> Direct Links </a>""",
+            "https://driveseed.org/file/UNwNEl2PHv"
+        ))
+        assertEquals("https://cdn.video-gen.xyz/76ddec74::d95fabef", file.instant)
+        assertEquals("https://instant.video-gen.xyz/3923de60::466c2f06", file.instantV2)
+        assertEquals("https://pub-ec84ec27.r2.dev/7cdce5bc/Dreamquil%202026.mkv", file.cloud)
+        assertEquals("https://driveseed.org/wfile/UNwNEl2PHv", file.direct)
+    }
+
+    @Test fun instantTargetIsPercentDecoded() {
+        // video-seed.dev now encodes the Google URL; opening it as is fails.
+        assertEquals(
+            "https://video-downloads.googleusercontent.com/ADGPM2k61QfG_qcl-Fg?a=b&c=d",
+            MoviesModParser.instantTarget("https://video-seed.dev/?url=https%3A%2F%2Fvideo-downloads.googleusercontent.com%2FADGPM2k61QfG_qcl-Fg%3Fa%3Db%26c%3Dd")
+        )
+        assertEquals(
+            "https://video-downloads.googleusercontent.com/ADGPM2kd",
+            MoviesModParser.instantTarget("https://video-seed.dev/?url=https%3A%2F%2Fvideo-downloads.googleusercontent.com%2FADGPM2kd&x=1")
+        )
+    }
+
+    @Test fun gateHopsOfTheMultiHopGate() {
+        // The step form now also carries _lp_token, _lp_chain and _lp_hop_index, and posts to a decoy blog URL.
+        val step = MoviesModParser.gateForm(MoviesModParser.body(
+            """<form id="lp-s1-form" method="POST" style="display:none" action="https://en.thenaukriadda.in/what-is-cache-memory-2/">
+            <input type="hidden" name="_lp_http2"     value="eJwNzt2Sgi">
+            <input type="hidden" name="_lp_token"     value="UWlLWVph">
+            <input type="hidden" name="_lp_chain"     value="WyJodHRw">
+            <input type="hidden" name="_lp_hop_index" value="1">
+            <button type="submit">Click here to continue</button></form>""",
+            "https://en.thenaukriadda.in/"
+        ))!!
+        assertEquals("https://en.thenaukriadda.in/what-is-cache-memory-2/", step.action)
+        assertEquals(setOf("_lp_http2", "_lp_token", "_lp_chain", "_lp_hop_index"), step.fields.keys)
+        assertEquals("eJwNzt2Sgi", MoviesModParser.http2(step))
+        assertEquals(
+            "lp_go" to "lp-6b179bc12e877",
+            MoviesModParser.goToken("""bg.setAttribute('href',"https:\/\/en.thenaukriadda.in\/?lp_go=lp-6b179bc12e877"); sc("lp-6b179bc12e877","eJwN",60);""")
+        )
+        // The last hop is a "Please wait" page whose timer replaces the location with the DriveSeed key page.
+        assertEquals(
+            "https://driveseed.org/r?key=UWhw=&id=R1VJ==",
+            MoviesModParser.redirect("""<script>setTimeout(function(){window.location.replace("https:\/\/driveseed.org\/r?key=UWhw=&id=R1VJ==");},350);</script>""")
         )
     }
 }

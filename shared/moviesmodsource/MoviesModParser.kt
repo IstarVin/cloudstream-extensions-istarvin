@@ -2,6 +2,7 @@ package com.nropvox
 
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
+import java.net.URLDecoder
 
 /**
  * Pure parsing for MoviesMod posts, the modpro link pages, the SafeLink gate in front of every file and the
@@ -153,11 +154,12 @@ object MoviesModParser {
     fun redirect(html: String): String? =
         (jsRedirect.find(html) ?: metaRedirect.find(html))?.groupValues?.get(1)?.replace("\\/", "/")
 
-    data class DriveFile(val name: String?, val cloud: String?, val instant: String?, val direct: String?)
+    data class DriveFile(val name: String?, val cloud: String?, val instant: String?, val direct: String?, val instantV2: String? = null)
 
     /**
-     * DriveSeed's `/file/<code>` page: the R2 "Cloud Download", the "Instant Download" redirector and the `/wfile/`
-     * page behind "Direct Links" (labelled "Direct Download" on some files).
+     * DriveSeed's `/file/<code>` page: the R2 "Cloud Download", the "Instant Download" redirector (and its twin
+     * "Instant Download V2" on another host) and the `/wfile/` page behind "Direct Links" (labelled "Direct Download"
+     * on some files). "Resume Cloud" (`/zfile/`) is left out: it serves the file wrapped in a `.mkv.zip`.
      */
     fun driveFile(doc: Document): DriveFile {
         val name = doc.select("li.list-group-item").map { it.text() }.firstOrNull { it.startsWith("Name") }
@@ -165,14 +167,21 @@ object MoviesModParser {
         fun button(label: String) = doc.select("a.btn[href]").firstOrNull { it.text().trim().equals(label, true) }
             ?.attr("abs:href")?.takeIf { it.startsWith("http") }
         val direct = doc.selectFirst("a.btn[href*=/wfile/]")?.attr("abs:href")?.ifBlank { null }
-        return DriveFile(name, button("Cloud Download"), button("Instant Download"), direct)
+        return DriveFile(name, button("Cloud Download"), button("Instant Download"), direct, button("Instant Download V2"))
     }
 
     /** The Cloudflare Worker download link on a `/wfile/<code>?type=1` page. */
     fun workerLink(doc: Document): String? =
         doc.selectFirst("a.btn[href*=workers.dev]")?.attr("abs:href")?.ifBlank { null }
 
-    /** The Instant redirector answers `302 https://video-seed.dev/?url=<google URL>`; the player wants the Google URL. */
-    fun instantTarget(location: String): String =
-        if (location.contains("?url=")) location.substringAfter("?url=") else location
+    /**
+     * The Instant redirectors answer `302 https://video-seed.dev/?url=<google URL>`; the player wants the Google URL.
+     * It used to follow `?url=` as is and is now percent-encoded (`https%3A%2F%2F…`), which no player can open.
+     */
+    fun instantTarget(location: String): String {
+        val target = if (location.contains("?url=")) location.substringAfter("?url=") else location
+        return if (target.startsWith("http%3A", true) || target.startsWith("https%3A", true)) {
+            URLDecoder.decode(target.substringBefore('&'), "UTF-8")
+        } else target
+    }
 }
