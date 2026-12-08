@@ -7,58 +7,78 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Responses saved from strmfree.pk on 2026-11-14 (src/test/resources). Embed pages are cut down to their script constants. */
+/** Responses saved from strmfree.pk on 2026-12-08 (src/test/resources). Embed pages are cut down to their script constants. */
 class StrmFreeParserTest {
     private fun text(name: String) = javaClass.classLoader!!.getResource(name)!!.readText()
 
     private fun utc(s: Long) = java.text.SimpleDateFormat("EEE d MMM HH:mm 'UTC'", java.util.Locale.US)
         .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date(s * 1000))
 
-    private val streams get() = StrmFreeParser.streams(text("streams.json"))
+    private val listed: List<SfStream> get() = StrmFreeParser.streams(text("streams.json"))
 
-    @Test fun listParsesEveryStream() {
-        assertEquals(20, streams.size)
-        val first = streams.first()
-        assertEquals("israel-vs-kosovo", first.key)
-        assertEquals("Israel vs Kosovo", first.name)
-        assertEquals("soccer", first.category)
-        assertEquals("UEFA Nations League", first.league)
-        assertEquals(1794664800L, first.timestamp)
+    /** The list with each stream's sources as `/api/v1/sources/{key}` gave them: tennis down, cricket and one NHL game without. */
+    private val streams: List<SfStream> get() = listed.map {
+        val sources = when (it.key) {
+            "skysportstennis" -> listOf(SfSource("FHD", "u", false))
+            "skysportscricket", "new-jersey-devils-vs-new-york-rangers" -> emptyList()
+            else -> listOf(SfSource("FHD", "u", true))
+        }
+        it.copy(sources = sources, sourcesChecked = true)
     }
 
-    @Test fun liveMeansHavingALiveSourceNotATimestamp() {
-        val live = StrmFreeParser.live(streams)
-        assertEquals(
-            setOf(
-                "portland-trail-blazers-vs-sacramento-kings", "oklahoma-city-thunder-vs-la-clippers",
-                "illinois-fighting-illini-vs-ucla-bruins", "houston-cougars-vs-colorado-buffaloes",
-                "skyf1", "skysportstennis", "willow", "skysportscricket",
-            ),
-            live.map { it.key }.toSet()
-        )
+    /** When streams.json was saved. */
+    private val now = 1796698810L
+
+    @Test fun listParsesEveryStream() {
+        assertEquals(13, listed.size)
+        val first = listed.first()
+        assertEquals("charlotte-hornets-vs-toronto-raptors", first.key)
+        assertEquals("Charlotte Hornets vs Toronto Raptors", first.name)
+        assertEquals("basketball", first.category)
+        assertEquals("NBA", first.league)
+        assertEquals(1796689800L, first.timestamp)
+        assertTrue(first.sources.isEmpty())
+        assertFalse(first.sourcesChecked)
+    }
+
+    @Test fun liveMeansASourceIsUpNotATimestamp() {
+        val live = StrmFreeParser.live(streams, now)
+        assertEquals(10, live.size)
+        // started long ago by the clock, but down
+        assertFalse(live.any { it.key == "skysportstennis" || it.key == "skysportscricket" || it.key == "new-jersey-devils-vs-new-york-rangers" })
+        assertTrue(live.any { it.key == "skyf1" })
         assertTrue(live.zipWithNext().all { (a, b) -> a.viewers >= b.viewers })
     }
 
-    @Test fun upcomingSkipsLiveAndStaleEntriesAndSortsByStart() {
-        val now = 1794633154L
-        val upcoming = StrmFreeParser.upcoming(streams, now)
-        assertTrue(upcoming.none { StrmFreeParser.isLive(it) })
-        // redzone has no source and a start time weeks in the past
-        assertFalse(upcoming.any { it.key == "redzone" })
-        assertEquals("nashville-predators-vs-vegas-golden-knights", upcoming.first().key)
-        assertEquals(upcoming.map { it.timestamp }.sortedBy { it }, upcoming.map { it.timestamp })
+    @Test fun unfetchedSourcesFallBackToTheStartTime() {
+        val kickoff = 1_800_000_000L
+        assertFalse(StrmFreeParser.isLive(SfStream(timestamp = kickoff), kickoff - 541))
+        assertTrue(StrmFreeParser.isLive(SfStream(timestamp = kickoff), kickoff - 540))
+        assertFalse(StrmFreeParser.isLive(SfStream(), now))
+        assertFalse(StrmFreeParser.isLive(SfStream(timestamp = kickoff - 9_999, sourcesChecked = true), now))
+    }
+
+    @Test fun upcomingIsDownAndRecentOrAhead() {
+        // the down 24/7 channels have timestamps weeks old, and the NHL game without a source is over 3 h late
+        assertTrue(StrmFreeParser.upcoming(streams, now).isEmpty())
+        // an hour before that game's start it is simply not up yet
+        val earlier = StrmFreeParser.upcoming(streams, 1796688000L - 3_600)
+        assertEquals(listOf("new-jersey-devils-vs-new-york-rangers"), earlier.map { it.key })
+        assertTrue(earlier.none { StrmFreeParser.isLive(it, 1796688000L - 3_600) })
     }
 
     @Test fun categoryRowPutsLiveFirst() {
-        val football = StrmFreeParser.inCategory(streams, "football")
-        assertEquals(10, football.size)
-        assertEquals(2, football.takeWhile { StrmFreeParser.isLive(it) }.size)
-        assertTrue(football.drop(2).none { StrmFreeParser.isLive(it) })
+        val cricket = StrmFreeParser.inCategory(streams, "cricket", now)
+        assertEquals(listOf("willow", "skysportscricket"), cricket.map { it.key })
+        assertEquals(listOf("willow", "skysportscricket"), StrmFreeParser.inCategory(listed, "cricket", now).map { it.key })
+        val basketball = StrmFreeParser.inCategory(streams, "basketball", now)
+        assertEquals(4, basketball.size)
+        assertEquals("golden-state-warriors-vs-new-orleans-pelicans", basketball.first().key)
     }
 
     @Test fun searchMatchesNameLeagueAndCategory() {
-        assertEquals(1, streams.count { StrmFreeParser.matches(it, "kosovo") })
-        assertTrue(streams.count { StrmFreeParser.matches(it, "nba") } >= 2)
+        assertEquals(1, streams.count { StrmFreeParser.matches(it, "raptors") })
+        assertEquals(3, streams.count { StrmFreeParser.matches(it, "nba") })
         assertTrue(StrmFreeParser.matches(streams.first { it.key == "willow" }, "CRICKET"))
         assertFalse(StrmFreeParser.matches(streams.first(), "zzz"))
     }
@@ -73,7 +93,7 @@ class StrmFreeParserTest {
 
     @Test fun thumbnailsAreMadeAbsolute() {
         assertEquals(
-            "https://streamfree.top/thumbnails/soccer_israel-vs-kosovo_Israel_vs_Kosovo",
+            "https://streamfree.top/thumbnails/basketball_charlotte-hornets-vs-toronto-raptors_Charlotte_Hornets_vs_Toronto_R",
             StrmFreeParser.thumbnail("https://strmfree.pk", streams.first())
         )
         assertEquals(
@@ -111,27 +131,31 @@ class StrmFreeParserTest {
 
     @Test fun liveEmbedGivesVariantAndSignedToken() {
         val embed = StrmFreeParser.embed(text("embed-live.html"))!!
-        assertEquals("skyf1", embed.key)
+        assertEquals("charlotte-hornets-vs-toronto-raptors", embed.key)
         assertEquals("1080p", embed.quality)
         assertEquals("", embed.suffix)
-        assertEquals("skyf11080p", embed.variant)
+        assertEquals("charlotte-hornets-vs-toronto-raptors1080p", embed.variant)
         assertTrue(embed.live)
         val token = embed.token!!
-        assertEquals("RlDZj7QRosUkbTGqS6QgBQ", token.t)
-        assertEquals(1794661931L, token.e)
-        assertEquals("198882c21dd20871", token.n)
+        assertEquals("OhR-Srln9cAXafdnoKQT6w", token.t)
+        assertEquals("42Qbd3JN1tHAWY4poHqpxA", token.ta)
+        assertEquals(1796727562L, token.e)
+        assertEquals("xy3dpbj3NdHoF9MgAIRJhQ", token.s)
+        assertEquals("u5ydn-co9qP-snqBdH8-cQ", token.sa)
     }
 
     @Test fun upcomingEmbedIsNotLive() {
         val embed = StrmFreeParser.embed(text("embed-upcoming.html"))!!
-        assertEquals("wales-vs-norway1080p", embed.variant)
+        assertEquals("skysportstennis1080p", embed.variant)
         assertFalse(embed.live)
         assertNotNull(embed.token)
     }
 
-    @Test fun otherSourcesCarryASuffix() {
+    @Test fun otherSourcesCarryASuffixAndTheirOwnToken() {
         val html = text("embed-live.html").replace("const SOURCE_SUFFIX = ''", "const SOURCE_SUFFIX = '2'")
-        assertEquals("skyf11080p2", StrmFreeParser.embed(html)!!.variant)
+        val embed = StrmFreeParser.embed(html)!!
+        assertEquals("charlotte-hornets-vs-toronto-raptors1080p2", embed.variant)
+        assertEquals("S8yRL2RBjqPSWIt1izYa6w", embed.token!!.t)
     }
 
     @Test fun pagesWithoutPlayerDataGiveNull() {
@@ -161,7 +185,8 @@ class StrmFreeParserTest {
     @Test fun playlistUrlCarriesTheSignature() {
         val embed = StrmFreeParser.embed(text("embed-live.html"))!!
         assertEquals(
-            "https://strmfree.pk/live-externalcdn/skyf11080p/index.m3u8?_t=RlDZj7QRosUkbTGqS6QgBQ&_e=1794661931&_n=198882c21dd20871",
+            "https://strmfree.pk/live-externalcdn/charlotte-hornets-vs-toronto-raptors1080p/index.m3u8" +
+                "?_t=OhR-Srln9cAXafdnoKQT6w&_ta=42Qbd3JN1tHAWY4poHqpxA&_e=1796727562&_s=xy3dpbj3NdHoF9MgAIRJhQ&_sa=u5ydn-co9qP-snqBdH8-cQ",
             StrmFreeParser.playlistUrl("https://strmfree.pk", "live-externalcdn", embed)
         )
     }
@@ -173,15 +198,13 @@ class StrmFreeParserTest {
     }
 
     @Test fun plotSaysWhenAndOnWhat() {
-        val now = 1794633154L
-        val live = streams.first { it.key == "oklahoma-city-thunder-vs-la-clippers" }
-        assertEquals("NBA · Live now · On Thunder @ Clippers - Thunder (In-Arena)", StrmFreeParser.plot(live, now))
-        assertEquals("NBA · Live now", StrmFreeParser.plot(live.copy(sources = live.sources.map { it.copy(broadcast = null) }), now))
+        val live = streams.first { it.key == "golden-state-warriors-vs-new-orleans-pelicans" }
+        assertEquals("NBA · Live now", StrmFreeParser.plot(live, now))
         val withBroadcast = live.copy(sources = listOf(SfSource("FHD", "u", true, "TNT Sports 1"), SfSource("HD", "v", true, "TNT Sports 1"), SfSource("SD", "w", true, "Sky Sports")))
         assertEquals("NBA · Live now · On TNT Sports 1, Sky Sports", StrmFreeParser.plot(withBroadcast, now))
-        val soon = streams.first { it.key == "wales-vs-norway" }
-        assertEquals("UEFA Nations League · Starts " + utc(soon.timestamp!!), StrmFreeParser.plot(soon, now))
-        assertTrue(StrmFreeParser.plot(soon, soon.timestamp + 60)!!.contains("Scheduled "))
+        val soon = streams.first { it.key == "skysportscricket" }
+        assertEquals("SKY · Scheduled " + utc(soon.timestamp!!), StrmFreeParser.plot(soon, now))
+        assertEquals("SKY · Starts " + utc(soon.timestamp!!), StrmFreeParser.plot(soon, soon.timestamp!! - 3_600))
         assertNull(StrmFreeParser.plot(SfStream(), now))
     }
 }

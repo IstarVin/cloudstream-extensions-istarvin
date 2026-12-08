@@ -10,8 +10,8 @@ data class SfStreamList(
 )
 
 /**
- * `match_timestamp` is unix seconds. 24/7 channels (`skyf1`, `willow`…) keep an old or far-future timestamp, so
- * liveness comes from [sources], which is empty until the stream goes up.
+ * `match_timestamp` is unix seconds. 24/7 channels (`skyf1`, `willow`…) keep an old timestamp, which reads as live.
+ * The list has no `sources` any more; the plugin fills them in from `/api/v1/sources/{key}` and sets [sourcesChecked].
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class SfStream(
@@ -23,6 +23,8 @@ data class SfStream(
     @JsonProperty("viewers") val viewers: Int = 0,
     @JsonProperty("thumbnail_url") val thumbnail: String? = null,
     @JsonProperty("sources") val sources: List<SfSource> = emptyList(),
+    /** True once [sources] came from the sources endpoint, so an empty list means "not up" and not "unknown". */
+    val sourcesChecked: Boolean = false,
 )
 
 /** `quality` is SD/HD/FHD/4K; `url` is the embed page, whose last segment is the variant (`<key>1080p2`). */
@@ -48,12 +50,14 @@ data class SfStreamKey(
     @JsonProperty("server_name") val serverName: String? = null,
 )
 
-/** One quality's playlist signature from the embed page's `_0x` map. */
+/** One variant's playlist signature from the embed page's `_0x` map (`_t`/`_ta` for the playlist, `_s`/`_sa` for its segments). */
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class SfToken(
     @JsonProperty("_t") val t: String = "",
+    @JsonProperty("_ta") val ta: String = "",
     @JsonProperty("_e") val e: Long = 0,
-    @JsonProperty("_n") val n: String = "",
+    @JsonProperty("_s") val s: String = "",
+    @JsonProperty("_sa") val sa: String = "",
 )
 
 /** What an embed page says about its variant. */

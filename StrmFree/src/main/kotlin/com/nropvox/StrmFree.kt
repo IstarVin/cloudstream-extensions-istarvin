@@ -22,13 +22,18 @@ import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.newExtractorLink
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * strmfree.pk (StreamFree) is a client-rendered site over a public JSON API (`/api/v1/streams`, `/api/v1/sources/{key}`).
- * Each source is an embed page that carries a signed playlist URL (`_t`/`_e`/`_n`, valid for hours) in its script;
+ * Each source is an embed page that carries a signed playlist URL (`_t`/`_ta`/`_e`/`_s`/`_sa`, valid for hours) in its script;
  * the playlist is plain HLS whose segments sit on a CDN behind a `.png` disguise that ExoPlayer's TS sniffer
  * skips (the TS packets start 64 bytes in). See `StrmFreeParser.embed`.
  */
@@ -51,10 +56,11 @@ class StrmFree : MainAPI() {
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         val all = streams()
+        val now = System.currentTimeMillis() / 1000
         val items = when {
-            request.data == "live" -> StrmFreeParser.live(all)
-            request.data == "upcoming" -> StrmFreeParser.upcoming(all, System.currentTimeMillis() / 1000).take(UPCOMING_LIMIT)
-            request.data.startsWith("cat:") -> StrmFreeParser.inCategory(all, request.data.removePrefix("cat:"))
+            request.data == "live" -> StrmFreeParser.live(all, now)
+            request.data == "upcoming" -> StrmFreeParser.upcoming(all, now).take(UPCOMING_LIMIT)
+            request.data.startsWith("cat:") -> StrmFreeParser.inCategory(all, request.data.removePrefix("cat:"), now)
             else -> emptyList()
         }
         // Everything is one request, so only the first page has anything.
@@ -67,7 +73,7 @@ class StrmFree : MainAPI() {
     override suspend fun search(query: String, page: Int): SearchResponseList {
         val q = query.trim()
         if (q.isEmpty() || page > 1) return newSearchResponseList(emptyList(), hasNext = false)
-        val hits = StrmFreeParser.ordered(streams().filter { StrmFreeParser.matches(it, q) }).take(SEARCH_LIMIT)
+        val hits = StrmFreeParser.ordered(streams().filter { StrmFreeParser.matches(it, q) }, System.currentTimeMillis() / 1000).take(SEARCH_LIMIT)
         return newSearchResponseList(hits.map { it.toSearchResponse() }, hasNext = false)
     }
 
@@ -155,12 +161,37 @@ class StrmFree : MainAPI() {
         return Resolved(candidates.first(), height)
     }
 
+    /**
+     * The list says nothing about which streams are up, so each one's sources are fetched (a few at a time).
+     * A stream whose sources can't be fetched stays unchecked and falls back to its start time.
+     */
+    private suspend fun withSources(list: List<SfStream>): List<SfStream> {
+        val gate = Semaphore(SOURCE_PARALLELISM)
+        return coroutineScope {
+            list.map { stream ->
+                async {
+                    gate.withPermit {
+                        try {
+                            val json = app.get("$mainUrl/api/v1/sources/${java.net.URLEncoder.encode(stream.key.orEmpty(), "UTF-8")}").text
+                            stream.copy(sources = StrmFreeParser.sources(json), sourcesChecked = true)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Log.w(name, "${stream.key}: sources: ${e.message}")
+                            stream
+                        }
+                    }
+                }
+            }.awaitAll()
+        }
+    }
+
     /** The listed streams, kept for [LIST_TTL_MS] (the site caches the list for about 20 s too). */
     private suspend fun streams(): List<SfStream> {
         listed?.takeIf { System.currentTimeMillis() - it.second < LIST_TTL_MS }?.let { return it.first }
         return listLock.withLock {
             listed?.takeIf { System.currentTimeMillis() - it.second < LIST_TTL_MS }?.let { return@withLock it.first }
-            val fresh = StrmFreeParser.streams(app.get("$mainUrl/api/v1/streams").text)
+            val fresh = withSources(StrmFreeParser.streams(app.get("$mainUrl/api/v1/streams").text))
             if (fresh.isEmpty()) listed?.first ?: throw ErrorLoadingException("$name returned no streams")
             else fresh.also { listed = it to System.currentTimeMillis() }
         }
@@ -172,5 +203,6 @@ class StrmFree : MainAPI() {
         private const val UPCOMING_LIMIT = 60
         private const val SEARCH_LIMIT = 50
         private const val LIST_TTL_MS = 30_000L
+        private const val SOURCE_PARALLELISM = 6
     }
 }

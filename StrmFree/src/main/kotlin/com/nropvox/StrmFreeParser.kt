@@ -17,6 +17,9 @@ object StrmFreeParser {
     /** A stream that is not up yet still counts as upcoming for this long after its start time (it may be late). */
     private const val UPCOMING_GRACE_S = 3 * 3_600L
 
+    /** The site's cards read LIVE from this long before the start time (`LIVE_WINDOW` in its stream-card.js). */
+    private const val LIVE_WINDOW_S = 540L
+
     // ---- JSON API ------------------------------------------------------------------------------------------
 
     /** Every listed stream that has what a card needs. */
@@ -34,23 +37,29 @@ object StrmFreeParser {
 
     fun streamKey(json: String): SfStreamKey? = runCatching { mapper.readValue<SfStreamKey>(json) }.getOrNull()
 
-    fun isLive(stream: SfStream) = stream.sources.any { it.live }
+    /**
+     * Live when a source says so. Where the sources could not be fetched, the start time stands in, as on the
+     * site's own cards (live from [LIVE_WINDOW_S] before it). It is no use for 24/7 channels, which keep an old
+     * timestamp while being down. [nowS] is unix seconds.
+     */
+    fun isLive(stream: SfStream, nowS: Long) =
+        if (stream.sourcesChecked) stream.sources.any { it.live } else stream.timestamp?.let { it - nowS <= LIVE_WINDOW_S } == true
 
     /** Live streams first (most watched on top), then the rest by start time. */
-    fun ordered(streams: List<SfStream>): List<SfStream> =
-        streams.sortedWith(compareByDescending<SfStream> { isLive(it) }.thenBy { if (isLive(it)) -it.viewers else 0 }
+    fun ordered(streams: List<SfStream>, nowS: Long): List<SfStream> =
+        streams.sortedWith(compareByDescending<SfStream> { isLive(it, nowS) }.thenBy { if (isLive(it, nowS)) -it.viewers else 0 }
             .thenBy { it.timestamp ?: Long.MAX_VALUE })
 
-    fun live(streams: List<SfStream>): List<SfStream> =
-        streams.filter(::isLive).sortedByDescending { it.viewers }
+    fun live(streams: List<SfStream>, nowS: Long): List<SfStream> =
+        streams.filter { isLive(it, nowS) }.sortedByDescending { it.viewers }
 
-    /** Not up yet and starting soon (or only just late), nearest first. [nowS] is unix seconds. */
+    /** Not up yet and starting soon (or only just late), nearest first. A down 24/7 channel's old timestamp doesn't count. */
     fun upcoming(streams: List<SfStream>, nowS: Long): List<SfStream> =
-        streams.filter { !isLive(it) && (it.timestamp ?: return@filter false) > nowS - UPCOMING_GRACE_S }
+        streams.filter { !isLive(it, nowS) && (it.timestamp ?: return@filter false) > nowS - UPCOMING_GRACE_S }
             .sortedBy { it.timestamp }
 
-    fun inCategory(streams: List<SfStream>, category: String): List<SfStream> =
-        ordered(streams.filter { it.category.equals(category, ignoreCase = true) })
+    fun inCategory(streams: List<SfStream>, category: String, nowS: Long): List<SfStream> =
+        ordered(streams.filter { it.category.equals(category, ignoreCase = true) }, nowS)
 
     fun matches(stream: SfStream, query: String): Boolean =
         listOf(stream.name, stream.league, stream.category, stream.key).any { it?.contains(query, ignoreCase = true) == true }
@@ -100,17 +109,18 @@ object StrmFreeParser {
 
     /**
      * The constants of an embed page:
-     * `const QUALITY = '1080p'; const SOURCE_SUFFIX = ''; const VARIANT = 'skyf1' + QUALITY + SOURCE_SUFFIX;
-     * const IS_LIVE = true; const _0x = {"1080p": {"_e": …, "_n": "…", "_t": "…"}, …};`
+     * `const STREAM_KEY = 'skyf1'; const SOURCE_SUFFIX = ''; const QUALITY = '1080p';
+     * const VARIANT = STREAM_KEY + QUALITY + SOURCE_SUFFIX; const IS_LIVE = true;
+     * const _0x = {"skyf11080p": {"_t": …, "_ta": …, "_e": …, "_s": …, "_sa": …}, "skyf11080p2": {…}, …};`
      */
     fun embed(html: String): SfEmbed? {
-        val key = Regex("""const VARIANT = '([^']+)'""").find(html)?.groupValues?.get(1) ?: return null
+        val key = Regex("""const STREAM_KEY = '([^']+)'""").find(html)?.groupValues?.get(1) ?: return null
         val quality = Regex("""const QUALITY = '([^']+)'""").find(html)?.groupValues?.get(1) ?: return null
         val suffix = Regex("""const SOURCE_SUFFIX = '([^']*)'""").find(html)?.groupValues?.get(1).orEmpty()
         val live = Regex("""const IS_LIVE = (true|false)""").find(html)?.groupValues?.get(1) == "true"
         val tokens = Regex("""const _0x = (\{.*\});""").find(html)?.groupValues?.get(1)
             ?.let { runCatching { mapper.readValue<Map<String, SfToken>>(it) }.getOrNull() }
-        return SfEmbed(key, quality, suffix, live, tokens?.get(quality)?.takeIf { it.t.isNotEmpty() })
+        return SfEmbed(key, quality, suffix, live, tokens?.get(key + quality + suffix)?.takeIf { it.t.isNotEmpty() })
     }
 
     /**
@@ -129,7 +139,7 @@ object StrmFreeParser {
 
     fun playlistUrl(base: String, prefix: String, embed: SfEmbed): String? {
         val token = embed.token ?: return null
-        return "$base/$prefix/${embed.variant}/index.m3u8?_t=${token.t}&_e=${token.e}&_n=${token.n}"
+        return "$base/$prefix/${embed.variant}/index.m3u8?_t=${token.t}&_ta=${token.ta}&_e=${token.e}&_s=${token.s}&_sa=${token.sa}"
     }
 
     /** A real playlist, not the nginx 403 page. */
@@ -140,7 +150,7 @@ object StrmFreeParser {
     fun plot(stream: SfStream, nowS: Long): String? {
         val start = stream.timestamp?.takeIf { it > 0 }
         val whenText = when {
-            isLive(stream) -> "Live now"
+            isLive(stream, nowS) -> "Live now"
             start == null -> null
             else -> SimpleDateFormat("EEE d MMM HH:mm 'UTC'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
                 .format(Date(start * 1000)).let { if (start > nowS) "Starts $it" else "Scheduled $it" }
