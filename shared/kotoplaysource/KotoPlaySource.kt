@@ -10,6 +10,7 @@ import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.newExtractorLink
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -18,26 +19,59 @@ import java.util.concurrent.atomic.AtomicBoolean
  * kotoplay.to's stream chain: `/data/servers` lists the MegaPlay embeds of an episode, the embed page carries the
  * player id, `stream/getSources` answers with an AES-encrypted master URL, and the playlist, its segments and the
  * subtitles only need a megaplay `Referer`. Also finds a title by AniList id (the site can't look one up by id, but its
- * cards carry `ani_id`, so a title search filtered on it is exact). Shared by the KotoPlay and OmniStream plugins.
+ * cards carry `ani_id`, so a title search filtered on it is exact). aniyan.to runs on the same database and answers
+ * when kotoplay.to doesn't ([data]). Shared by the KotoPlay and OmniStream plugins.
  */
 object KotoPlaySource {
     private const val TAG = "KotoPlay"
     private const val MAX_TITLE_SEARCHES = 4
-    val json = mapOf("Accept" to "application/json")
+    private const val MIRROR_MS = 10_000L
+    private val json = mapOf("Accept" to "application/json")
     private val megaplayHeaders = mapOf("Referer" to KotoPlayParser.MEGAPLAY_REFERER)
 
     // A title's slug never changes, so an AniList id is looked up once per session.
     private val slugs = ConcurrentHashMap<Int, String>()
 
+    /** The mirror that answered last, asked first so a dead site costs its timeout only once per session. */
+    @Volatile
+    private var site = KotoPlayParser.SITE
+
     private fun encode(value: String): String = URLEncoder.encode(value, "UTF-8")
+
+    /** The JSON of `/data/`[path] (query already encoded) from the first mirror that answers, or null when none does. */
+    private suspend fun data(path: String): String? {
+        for (mirror in KotoPlayParser.mirrorsFrom(site)) {
+            try {
+                // Not NiceHttp's own timeout, which leaves OkHttp's 30 s connect uncapped.
+                val body = withTimeoutOrNull(MIRROR_MS) {
+                    val response = app.get("$mirror/data/$path", headers = json)
+                    response.text.takeIf { KotoPlayParser.isData(response.code, it) }
+                }
+                if (body != null) {
+                    site = mirror
+                    return body
+                }
+                Log.w(TAG, "$mirror has no answer for ${path.substringBefore('?')}")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "$mirror: $e")
+            }
+        }
+        return null
+    }
 
     /** The `/data/anime` response for [slug]. */
     suspend fun details(slug: String): KpDetails? =
-        tryParseJson<KpDetails>(app.get("${KotoPlayParser.SITE}/data/anime?slug=${encode(slug)}", headers = json).text)
+        data("anime?slug=${encode(slug)}")?.let { tryParseJson<KpDetails>(it) }
 
     /** One page of `/data/browse` for the query string [query] (already encoded). */
     suspend fun browse(query: String, page: Int): KpBrowse? =
-        tryParseJson<KpBrowse>(app.get("${KotoPlayParser.SITE}/data/browse?$query&page=$page", headers = json).text)
+        data("browse?$query&page=$page")?.let { tryParseJson<KpBrowse>(it) }
+
+    /** The site's own autocomplete for [query]. */
+    suspend fun suggest(query: String): KpBrowse? =
+        data("suggest?q=${encode(query)}")?.let { tryParseJson<KpBrowse>(it) }
 
     /** The slug of the AniList entry [anilistId] (or MAL [malId] when the site has no AniList id), searched by [titles]. */
     suspend fun slugFor(anilistId: Int, malId: Int, titles: List<String>): String? {
@@ -86,8 +120,7 @@ object KotoPlaySource {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        val servers = tryParseJson<KpServers>(app.get("${KotoPlayParser.SITE}/data/servers?chapter=$chapterId", headers = json).text)
-            ?.servers.orEmpty()
+        val servers = data("servers?chapter=$chapterId")?.let { tryParseJson<KpServers>(it) }?.servers.orEmpty()
 
         val found = AtomicBoolean(false)
         val subtitlesSent = AtomicBoolean(false)

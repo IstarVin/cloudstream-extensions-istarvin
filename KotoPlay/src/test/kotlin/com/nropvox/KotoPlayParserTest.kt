@@ -20,6 +20,25 @@ class KotoPlayParserTest {
         assertNull(KotoPlayParser.slugOf("https://kotoplay.to/naruto-shippuden-c8gov"))
     }
 
+    @Test fun mirrorsStartWithTheOneThatAnsweredLast() {
+        assertEquals(listOf("https://kotoplay.to", "https://aniyan.to"), KotoPlayParser.mirrorsFrom(KotoPlayParser.SITE))
+        assertEquals(listOf("https://aniyan.to", "https://kotoplay.to"), KotoPlayParser.mirrorsFrom("https://aniyan.to"))
+    }
+
+    @Test fun onlyJsonCountsAsAnAnswer() {
+        assertTrue(KotoPlayParser.isData(200, text("servers-aniyan-135526.json")))
+        assertFalse(KotoPlayParser.isData(502, "{}"))
+        assertFalse(KotoPlayParser.isData(200, "<!DOCTYPE html><title>Just a moment...</title>"))
+    }
+
+    /** aniyan.to, saved 2026-12-23: same shape and ids as kotoplay.to. */
+    @Test fun aniyanAnswersLikeKotoPlay() {
+        val cards = KotoPlayParser.ordered(mapper.readValue<KpBrowse>(text("browse-aniyan-frieren.json")))
+        assertEquals(154587, KotoPlayParser.pickByAniList(cards, 154587, 52991)?.ani_id)
+        val sub = mapper.readValue<KpServers>(text("servers-aniyan-135526.json")).servers!!.getValue("sub")
+        assertEquals("https://megaplay.buzz/stream/s-2/233066/sub", sub.first { KotoPlayParser.isPlainServer(it.link!!) }.link)
+    }
+
     @Test fun watchUrlRoundTrips() {
         val url = KotoPlayParser.watchUrl("one-piece-odmau", 135526, "dub")
         assertEquals("https://kotoplay.to/watch/one-piece-odmau?ch=135526&lang=dub", url)

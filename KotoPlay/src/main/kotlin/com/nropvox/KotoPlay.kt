@@ -16,7 +16,6 @@ import com.lagradost.cloudstream3.SubtitleFile
 import com.lagradost.cloudstream3.TvType
 import com.lagradost.cloudstream3.addDubStatus
 import com.lagradost.cloudstream3.addEpisodes
-import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.mainPageOf
 import com.lagradost.cloudstream3.newAnimeLoadResponse
 import com.lagradost.cloudstream3.newAnimeSearchResponse
@@ -24,7 +23,6 @@ import com.lagradost.cloudstream3.newEpisode
 import com.lagradost.cloudstream3.newHomePageResponse
 import com.lagradost.cloudstream3.newMovieLoadResponse
 import com.lagradost.cloudstream3.newSearchResponseList
-import com.lagradost.cloudstream3.utils.AppUtils.tryParseJson
 import com.lagradost.cloudstream3.utils.ExtractorLink
 import java.net.URLEncoder
 
@@ -74,8 +72,7 @@ class KotoPlay : MainAPI() {
 
     override suspend fun quickSearch(query: String): List<SearchResponse> {
         if (query.isBlank()) return emptyList()
-        return tryParseJson<KpBrowse>(app.get("$mainUrl/data/suggest?q=${encode(query.trim())}", headers = KotoPlaySource.json).text)
-            ?.anime.orEmpty().mapNotNull { it.toSearchResponse() }
+        return KotoPlaySource.suggest(query.trim())?.anime.orEmpty().mapNotNull { it.toSearchResponse() }
     }
 
     private suspend fun browse(query: String, page: Int): KpBrowse? = KotoPlaySource.browse(query, page)

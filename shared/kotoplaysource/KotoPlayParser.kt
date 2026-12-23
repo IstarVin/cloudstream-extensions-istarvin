@@ -10,6 +10,12 @@ import javax.crypto.spec.SecretKeySpec
 object KotoPlayParser {
     const val SITE = "https://kotoplay.to"
 
+    /**
+     * Sites that serve the same `/data/` API from the same database: slugs, chapter ids and MegaPlay embeds are
+     * identical, so one can stand in for another at any step (checked 2026-12-23, see `aniyan.to-recon`).
+     */
+    val MIRRORS = listOf(SITE, "https://aniyan.to")
+
     /** The CDN, the segments and the subtitle files all 403 without this; the site's own origin is rejected too. */
     const val MEGAPLAY_REFERER = "https://megaplay.buzz/"
 
@@ -28,6 +34,12 @@ object KotoPlayParser {
         val path = url.substringAfter("://").substringAfter('/', "").let { "/$it" }
         return titleSlug.find(path)?.groupValues?.get(1)
     }
+
+    /** Every mirror once, starting with [current] (the one that answered last). */
+    fun mirrorsFrom(current: String): List<String> = (listOf(current) + MIRRORS).distinct()
+
+    /** Whether a mirror's answer is the API's JSON rather than an error or challenge page. */
+    fun isData(code: Int, body: String): Boolean = code in 200..299 && body.trimStart().startsWith("{")
 
     fun titleUrl(slug: String) = "$SITE/watch/$slug"
 
