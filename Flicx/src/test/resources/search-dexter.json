@@ -1,0 +1,199 @@
+{
+"films": [
+{
+"id": "tt0120735",
+"slug": "lock-stock-and-two-smoking-barrels-1998",
+"title": "Lock, Stock and Two Smoking Barrels",
+"year": 1998,
+"rating": 8.1,
+"kind": null
+},
+{
+"id": "tt15326988",
+"slug": "ghosted-2023",
+"title": "Ghosted",
+"year": 2023,
+"rating": 5.8,
+"kind": null
+},
+{
+"id": "tt2066051",
+"slug": "rocketman-2019",
+"title": "Rocketman",
+"year": 2019,
+"rating": 7.3,
+"kind": null
+},
+{
+"id": "tt31216533",
+"slug": "500-miles-2026",
+"title": "500 Miles",
+"year": 2026,
+"rating": 7,
+"kind": null
+},
+{
+"id": "tt0293092",
+"slug": "tt0293092",
+"title": "Dexter's Laboratory: Ego Trip",
+"year": 1999,
+"rating": 7.4,
+"kind": "film"
+},
+{
+"id": "tt0398943",
+"slug": "tt0398943",
+"title": "Dexter's Laboratory: Changes",
+"year": 1995,
+"rating": 7.9,
+"kind": "film"
+},
+{
+"id": "tt14742424",
+"slug": "tt14742424",
+"title": "Dexter: Serial Killer by Night",
+"year": 2006,
+"rating": 8.7,
+"kind": "film"
+},
+{
+"id": "tt35518994",
+"slug": "tt35518994",
+"title": "Dexter",
+"year": 2025,
+"rating": 6.3,
+"kind": "film"
+},
+{
+"id": "tt0327638",
+"slug": "tt0327638",
+"title": "Dexter's Laboratory: Chicken Scratch",
+"year": 2001,
+"rating": 6.3,
+"kind": "film"
+},
+{
+"id": "tt1254727",
+"slug": "tt1254727",
+"title": "Dexter: The First Season - Witnessed in Blood: A True Murder Investigation",
+"year": 2007,
+"rating": 8.4,
+"kind": "film"
+},
+{
+"id": "tt0286587",
+"slug": "tt0286587",
+"title": "Dexter",
+"year": 2002,
+"rating": 8.1,
+"kind": "film"
+},
+{
+"id": "tt1513754",
+"slug": "tt1513754",
+"title": "Dexter the Game",
+"year": 2009,
+"rating": 5.8,
+"kind": "film"
+}
+],
+"shows": [
+{
+"id": "tt0773262",
+"slug": "dexter-2006",
+"title": "Dexter",
+"year": 2006,
+"rating": 8.2,
+"kind": "show"
+},
+{
+"id": "tt33043892",
+"slug": "dexter-resurrection-2025",
+"title": "Dexter: Resurrection",
+"year": 2025,
+"rating": 8.5,
+"kind": "show"
+},
+{
+"id": "tt14164730",
+"slug": "dexter-new-blood-2021",
+"title": "Dexter: New Blood",
+"year": 2021,
+"rating": 7.9,
+"kind": "show"
+},
+{
+"id": "tt32252772",
+"slug": "dexter-original-sin-2024",
+"title": "Dexter: Original Sin",
+"year": 2024,
+"rating": 8.1,
+"kind": "show"
+},
+{
+"id": "tt0115157",
+"slug": "dexter-s-laboratory-1996",
+"title": "Dexter's Laboratory",
+"year": 1996,
+"rating": 7.7,
+"kind": "show"
+},
+{
+"id": "tt1595870",
+"slug": "tt1595870",
+"title": "Dexter: Early Cuts",
+"year": 2009,
+"rating": 7.5,
+"kind": "show"
+},
+{
+"id": "tt1470992",
+"slug": "tt1470992",
+"title": "Dexter: Blood Spatter 101",
+"year": 2006,
+"rating": 6.8,
+"kind": "show"
+},
+{
+"id": "tt1842178",
+"slug": "tt1842178",
+"title": "Stupid for Dexter",
+"year": 2010,
+"rating": 8.4,
+"kind": "show"
+},
+{
+"id": "tt0168313",
+"slug": "tt0168313",
+"title": "Cliff Dexter",
+"year": 1966,
+"rating": 8.6,
+"kind": "show"
+},
+{
+"id": "tt5466094",
+"slug": "tt5466094",
+"title": "Amby & Dexter",
+"year": 1997,
+"rating": 8.3,
+"kind": "show"
+},
+{
+"id": "tt37974449",
+"slug": "tt37974449",
+"title": "Dexter Procter: The 10-Year-Old Doctor",
+"year": 2025,
+"rating": 6.2,
+"kind": "show"
+},
+{
+"id": "tt35429558",
+"slug": "tt35429558",
+"title": "Dexter: Final Cut",
+"year": 2024,
+"rating": 9,
+"kind": "show"
+}
+],
+"showsFirst": true
+}

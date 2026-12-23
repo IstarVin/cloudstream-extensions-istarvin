@@ -94,6 +94,9 @@ internal object OmniStreamAnime {
                 KotoPlaySource.load(found.anilistId, found.malId, found.titles, found.episode, listOf("sub", "dub"), "KotoPlay", subs, links)
             }
         },
+        "Flicx" to { _, links ->
+            find()?.let { found -> FlicxSource.load(FlicxLink(anilistId = found.anilistId, episode = found.episode), "Flicx", links) }
+        },
     )
 
     private suspend fun search(name: String, formats: List<String>): List<OmniStreamParser.AniCandidate> {
