@@ -23,17 +23,22 @@ import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.newExtractorLink
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * ntv.st is a Laravel/Inertia site over its own JSON (`/api/get-matches`, `/api/get-channels`) that lists the
- * embeds of four upstream servers. Only Titan matches and the cdnlive / Falcon channels resolve to plain HLS (Falcon through a
- * loopback playlist, see [NTVStreamLocalServer]);
- * Raptor (taifood-blog.asia), Phoenix (dlhd) and the embedsports matches need a browser and are left out.
+ * embeds of four upstream servers. Titan matches and the cdnlive / Falcon channels resolve to plain HLS (Falcon through a
+ * loopback playlist, see [NTVStreamLocalServer]); Raptor matches (streamer.st) are played in a hidden WebView to find the
+ * playlist ([NTVStreamBrowser]). Phoenix (dlhd) and the embedsports matches are left out.
  */
 class NTVStream : MainAPI() {
     override var mainUrl = "https://ntv.st"
@@ -55,12 +60,14 @@ class NTVStream : MainAPI() {
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         val now = System.currentTimeMillis()
         return when (request.data) {
-            "live" -> row(request, page, titanMatches().filter { NTVStreamParser.isLive(it, now) }.sortedBy { it.date })
-            "soon" -> row(request, page, NTVStreamParser.upcoming(titanMatches(), now).take(UPCOMING_LIMIT))
+            "live" -> row(request, page, allMatches().filter { NTVStreamParser.isLive(it, now) }.sortedBy { it.date })
+            "soon" -> row(request, page, NTVStreamParser.upcoming(allMatches(), now).take(UPCOMING_LIMIT))
             else -> {
                 val list = channelPage(page, null)
+                // Raptor's 24/7 channels are listed as matches without a date; they are never "live" or "upcoming".
+                val raptor = if (page > 1) emptyList() else allMatches().filter { it.server == RAPTOR && (it.date ?: 0L) <= 0L }
                 newHomePageResponse(
-                    HomePageList(request.name, list.items.map { it.toSearchResponse() }, isHorizontalImages = true),
+                    HomePageList(request.name, raptor.map { it.toSearchResponse() } + list.items.map { it.toSearchResponse() }, isHorizontalImages = true),
                     hasNext = list.hasMore
                 )
             }
@@ -76,14 +83,14 @@ class NTVStream : MainAPI() {
     override suspend fun search(query: String, page: Int): SearchResponseList {
         val q = query.trim()
         if (q.isEmpty() || page > 1) return newSearchResponseList(emptyList(), hasNext = false)
-        val hits = titanMatches().filter { m ->
+        val hits = allMatches().filter { m ->
             listOf(m.title, m.category, m.tournament).any { it?.contains(q, ignoreCase = true) == true }
         }.take(SEARCH_LIMIT).map { it.toSearchResponse() } + channelPage(1, q).items.map { it.toSearchResponse() }
         return newSearchResponseList(hits, hasNext = false)
     }
 
     private fun NtvMatch.toSearchResponse(): SearchResponse =
-        newLiveSearchResponse(NTVStreamParser.cleanTitle(title.orEmpty()), NTVStreamParser.matchUrl(mainUrl, TITAN, id!!), TvType.Live)
+        newLiveSearchResponse(NTVStreamParser.cleanTitle(title.orEmpty()), NTVStreamParser.matchUrl(mainUrl, server, id!!), TvType.Live)
 
     private fun NtvChannel.toSearchResponse(): SearchResponse =
         newLiveSearchResponse(name!!, NTVStreamParser.channelUrl(mainUrl, this), TvType.Live) {
@@ -92,9 +99,9 @@ class NTVStream : MainAPI() {
 
     override suspend fun load(url: String): LoadResponse {
         NTVStreamParser.matchRef(url)?.let { (server, id) ->
-            val match = titanMatches().firstOrNull { server == TITAN && it.id == id }
+            val match = allMatches().firstOrNull { it.server == server && it.id == id }
                 ?: throw ErrorLoadingException("Match $id is no longer listed on ntv.st (they disappear once over)")
-            val links = NTVStreamParser.playable(match).map { NtvLink(it.channelName ?: it.source.orEmpty(), it.url!!) }
+            val links = NTVStreamParser.playable(match).mapIndexed { i, it -> NtvLink(NTVStreamParser.linkName(it, i), it.url!!) }
             if (links.isEmpty()) throw ErrorLoadingException("No playable source for this match")
             return newLiveStreamLoadResponse(NTVStreamParser.cleanTitle(match.title.orEmpty()), url, NTVStreamParser.linksJson(links)) {
                 plot = NTVStreamParser.matchPlot(match, System.currentTimeMillis())
@@ -114,10 +121,15 @@ class NTVStream : MainAPI() {
     ): Boolean {
         val links = NTVStreamParser.links(data).ifEmpty { return false }
         val found = CopyOnWriteArrayList<Boolean>()
-        runAllAsync(*links.map { link ->
+        // A WebView per Raptor embed: cap both how many are tried and how many run at once.
+        val (browser, direct) = links.partition { NTVStreamParser.hostOf(it.url) == NTVStreamParser.STREAMER_HOST }
+        val gate = Semaphore(PARALLEL_WEBVIEWS)
+        runAllAsync(*(direct + browser.take(MAX_EMBEDS)).map { link ->
             suspend {
+                val embedded = NTVStreamParser.hostOf(link.url) == NTVStreamParser.STREAMER_HOST
                 val playlist = try {
-                    resolveEmbed(link.url)
+                    if (embedded) gate.withPermit { NTVStreamBrowser.sniffPlaylist(link.url, EMBED_TIMEOUT_MS) }
+                    else resolveEmbed(link.url)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -126,9 +138,13 @@ class NTVStream : MainAPI() {
                 }
                 if (playlist != null) {
                     callback(newExtractorLink(name, "$name ${link.name}".trim(), playlist, ExtractorLinkType.M3U8) {
-                        quality = NTVStreamParser.quality(link.name)
+                        quality = NTVStreamParser.quality(link)
+                        // streamer.st's CDN wants a browser UA and no Referer.
+                        if (embedded) headers = mapOf("User-Agent" to PLAYER_UA)
                     })
                     found.add(true)
+                } else {
+                    Log.w(name, "no playlist from ${link.url}")
                 }
             }
         }.toTypedArray())
@@ -137,7 +153,7 @@ class NTVStream : MainAPI() {
 
     /** The playlist URL of one embed page, or null when it cannot be resolved without a browser. */
     private suspend fun resolveEmbed(embed: String): String? = when (NTVStreamParser.hostOf(embed)) {
-        "cdnlivetv.tv" -> NTVStreamParser.cdnlivePlaylist(app.get(embed, referer = "$mainUrl/").text)
+        "cdnlivetv.tv" -> NTVStreamParser.cdnlivePlaylist(app.get(embed, referer = "$mainUrl/").text)?.takeIf { answers(it) }
         // The token on wideiptv.top's URLs lasts 5 minutes, so the player gets a loopback playlist that re-mints it.
         "hesgoal.team" -> NTVStreamParser.wideiptvChannel(embed)?.takeIf {
             withContext(Dispatchers.IO) { NTVStreamLocalServer.isLive(it) }
@@ -145,22 +161,44 @@ class NTVStream : MainAPI() {
         else -> null
     }
 
-    /** All Titan matches. Raptor, Falcon and Phoenix lists are not used: their embeds do not resolve. */
-    private suspend fun titanMatches(): List<NtvMatch> {
+    /** Whether a playlist URL really serves a playlist; a channel that is down answers 502. */
+    private suspend fun answers(playlist: String): Boolean {
+        val res = app.get(playlist, timeout = 10L)
+        return (res.isSuccessful && NTVStreamParser.isPlaylist(res.text)).also {
+            if (!it) Log.w(name, "HTTP ${res.code} from ${playlist.substringBefore('?')}")
+        }
+    }
+
+    /** All Titan and Raptor matches with a playable source; empty when there are none, so the rows stay empty. */
+    private suspend fun allMatches(): List<NtvMatch> {
         matches?.takeIf { System.currentTimeMillis() - it.second < MATCH_TTL_MS }?.let { return it.first }
         return matchLock.withLock {
             matches?.takeIf { System.currentTimeMillis() - it.second < MATCH_TTL_MS }?.let { return@withLock it.first }
-            var list: NtvMatchList? = null
-            // upstream_busy means the server-side cache is still warming.
-            for (attempt in 0..2) {
-                list = NTVStreamParser.matches(app.get("$mainUrl/api/get-matches?server=$TITAN&type=both").text)
-                if (list != null && !(list.upstreamBusy && list.all.isEmpty())) break
-                delay(2_000L * (attempt + 1))
-            }
-            val usable = list?.all.orEmpty().filter { !it.id.isNullOrBlank() && !it.title.isNullOrBlank() && NTVStreamParser.playable(it).isNotEmpty() }
-            if (usable.isEmpty()) matches?.first ?: throw ErrorLoadingException("ntv.st returned no Titan matches")
-            else usable.also { matches = it to System.currentTimeMillis() }
+            val lists = coroutineScope { SERVERS.map { server -> async { server to serverMatches(server) } }.awaitAll() }
+            // A list that failed this time keeps its last good copy.
+            val all = lists.flatMap { (server, list) -> list ?: matches?.first?.filter { it.server == server }.orEmpty() }
+            if (lists.any { it.second != null }) matches = all to System.currentTimeMillis()
+            all
         }
+    }
+
+    /** One server's playable matches, or null when it could not be read. */
+    private suspend fun serverMatches(server: String): List<NtvMatch>? = try {
+        var list: NtvMatchList? = null
+        // upstream_busy means the server-side cache is still warming.
+        for (attempt in 0..2) {
+            list = NTVStreamParser.matches(app.get("$mainUrl/api/get-matches?server=$server&type=both").text)
+            if (list != null && !(list.upstreamBusy && list.all.isEmpty())) break
+            delay(2_000L * (attempt + 1))
+        }
+        list?.takeUnless { it.upstreamBusy && it.all.isEmpty() }?.all
+            ?.filter { !it.id.isNullOrBlank() && !it.title.isNullOrBlank() && NTVStreamParser.playable(it).isNotEmpty() }
+            ?.map { it.copy(server = server) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(name, "$server matches: ${e.message}")
+        null
     }
 
     private class ChannelPage(val items: List<NtvChannel>, val hasMore: Boolean)
@@ -175,7 +213,12 @@ class NTVStream : MainAPI() {
     }
 
     companion object {
-        private const val TITAN = "titan"
+        private const val RAPTOR = "raptor"
+        private val SERVERS = listOf("titan", RAPTOR)
+        private const val MAX_EMBEDS = 6
+        private const val PARALLEL_WEBVIEWS = 3
+        private const val EMBED_TIMEOUT_MS = 14_000L
+        private const val PLAYER_UA = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36"
         private const val CHANNEL_PAGE = 50
         private const val UPCOMING_LIMIT = 60
         private const val SEARCH_LIMIT = 40

@@ -31,7 +31,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * sportsbite.org is a React SPA over a documented public JSON API (`/api/schedule`). Fixtures carry 0..N "selfhost" streams whose
- * `https://embed.sportsbite.org/selfhost/play/<id>` answers a plain HLS master playlist (raw TS segments, no headers).
+ * player page `https://embed.sportsbite.org/selfhost/e/<id>?raw=1` names a plain HLS master playlist (raw TS segments, no headers).
  * The 24/7 channel feed (PNG-wrapped segments) is not used.
  */
 class SportsBite : MainAPI() {
@@ -125,9 +125,15 @@ class SportsBite : MainAPI() {
         val probes = CopyOnWriteArrayList<Probe>()
         runAllAsync(*ids.mapIndexed { index, id ->
             suspend {
-                val url = SportsBiteParser.playUrl(EMBED_BASE, id)
+                val embed = SportsBiteParser.embedUrl(EMBED_BASE, id)
                 try {
                     withTimeoutOrNull(STREAM_TIMEOUT_MS) {
+                        val page = app.get(embed)
+                        val url = if (page.isSuccessful) SportsBiteParser.sourceUrl(page.text, embed) else null
+                        if (url == null) {
+                            Log.w(name, "$id: no player source (HTTP ${page.code})")
+                            return@withTimeoutOrNull
+                        }
                         val res = app.get(url)
                         if (res.isSuccessful && SportsBiteParser.isPlaylist(res.text)) {
                             val window = SportsBiteParser.variantUrl(res.text, url)?.let { media ->
@@ -196,7 +202,7 @@ class SportsBite : MainAPI() {
         private const val MAX_PAGES = 5
         private const val SCHEDULE_TTL_MS = 60_000L
         private const val FORCE_TTL_MS = 10_000L
-        private const val STREAM_TIMEOUT_MS = 8_000L
+        private const val STREAM_TIMEOUT_MS = 12_000L
         private val NAMED_SPORTS = setOf("football", "basketball", "american-football", "fighting", "motorsports")
     }
 }

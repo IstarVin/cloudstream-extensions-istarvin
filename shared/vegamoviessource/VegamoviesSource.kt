@@ -19,7 +19,7 @@ data class VgPost(val url: String, val rawTitle: String, val imdbId: String?, va
  */
 object VegamoviesSource {
     // The site rotates its domain; the nexdrive, fastdl and vcloud hosts are always read from the page links.
-    const val SITE = "https://new1.vegamovies.lease"
+    const val SITE = "https://vegamoviez.im"
 
     /** Where search and permalinks go: [SITE], unless a plugin learned the current domain at runtime. */
     @Volatile

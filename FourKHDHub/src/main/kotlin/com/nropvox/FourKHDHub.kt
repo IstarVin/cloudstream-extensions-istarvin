@@ -79,7 +79,9 @@ class FourKHDHub : MainAPI() {
     }
 
     override suspend fun load(url: String): LoadResponse {
-        val response = app.get(url, timeout = 30L)
+        // On the current domain: the app keys bookmarks and progress by the address after mainUrl.
+        val page = url.replaceFirst(Regex("""^https?://[^/?#]+"""), mainUrl)
+        val response = app.get(page, timeout = 30L)
         val doc = response.document
         val title = FourKHDHubParser.title(doc) ?: throw ErrorLoadingException("No title on $url")
         val meta = FourKHDHubParser.metadata(doc)
@@ -98,11 +100,11 @@ class FourKHDHub : MainAPI() {
                 }
             if (episodes.isEmpty()) throw ErrorLoadingException("No episodes listed on $url")
             val type = if (FourKHDHubParser.isAnime(doc)) TvType.Anime else TvType.TvSeries
-            newTvSeriesLoadResponse(title, url, type, episodes)
+            newTvSeriesLoadResponse(title, page, type, episodes)
         } else {
             val files = FourKHDHubParser.movieFiles(doc)
             if (files.isEmpty()) throw ErrorLoadingException("No download links on $url")
-            newMovieLoadResponse(title, url, TvType.Movie, FkLink(files).toJson()) {
+            newMovieLoadResponse(title, page, TvType.Movie, FkLink(files).toJson()) {
                 addTMDbId(FourKHDHubParser.tmdbId(response.text)?.toString())
             }
         }

@@ -12,7 +12,7 @@ internal data class SevenMeta(
     val parent: String? = null, val unreleased: String? = null, val anime: JsonNode? = null,
     val evionUrl: String? = null, val vexonUrl: String? = null,
     val selfhostUrl: String? = null, val selfhostKind: String? = null,
-    val orionStreams: List<SevenStream>? = null,
+    val orionStreams: List<SevenStream>? = null, val bigbangUrl: String? = null,
 )
 internal data class SevenShell(val subtitles: List<SevenSubtitle>? = null)
 internal data class SevenSources(

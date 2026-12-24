@@ -18,8 +18,7 @@ object TimStreamsParser {
     /** Row title of events whose genre is unnamed or a placeholder ("TBA" in the site's genre table). */
     const val OTHER_EVENTS = "Other"
 
-    /** Master and variant playlists want an `Origin` of the embed host and a browser UA; segments need nothing. */
-    const val EMBED_ORIGIN = "https://ehgembxe.cfd"
+    /** Master and variant playlists want an `Origin` of the embed host (see [originOf]) and a browser UA; segments need nothing. */
     const val BROWSER_USER_AGENT =
         "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36"
 
@@ -125,19 +124,25 @@ object TimStreamsParser {
 
     fun hostOf(url: String): String? = runCatching { URI(url).host?.lowercase() }.getOrNull()
 
+    /** `https://host/path` -> `https://host`; null without a scheme and host. */
+    fun originOf(url: String): String? = runCatching {
+        val uri = URI(url)
+        if (uri.scheme == null || uri.rawAuthority == null) null else "${uri.scheme}://${uri.rawAuthority}"
+    }.getOrNull()
+
     /**
-     * Whether a stream URL is one of the site's own player pages (`https://ehgembxe.cfd/<8 chars>-<4 digits>`), which
+     * Whether a stream URL is one of the site's own player pages (`https://<embed host>/<8 chars>-<2+ digits>`), which
      * need a browser to find the playlist. Anything else (the replays' voe.sx) goes to the extractors.
      */
     fun isPlayerEmbed(url: String): Boolean {
         val path = runCatching { URI(url).path }.getOrNull().orEmpty()
-        return Regex("""^/[A-Za-z0-9]{6,12}-\d{3,6}/?$""").matches(path) || hostOf(url)?.startsWith("ehgembxe.") == true
+        return Regex("""^/[A-Za-z0-9]{6,12}-\d{2,6}/?$""").matches(path) || hostOf(url)?.startsWith("ehgembxe.") == true
     }
 
     // ---- playlists --------------------------------------------------------------------------------------------
 
     /** What the WebView has to see go by: the master playlist of the stream origin. */
-    val MASTER_SNIFF = Regex("""sytes\.net/main/secure/.*\.m3u8""")
+    val MASTER_SNIFF = Regex("""/main/secure/[0-9a-f]+/\d+/[^?]+\.m3u8""")
 
     class Variant(val url: String, val height: Int?, val bandwidth: Long)
 
@@ -179,6 +184,11 @@ object TimStreamsParser {
         playlist.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.mapNotNull { resolve(playlistUrl, it) }
 
     /** The `u` query parameter of a loopback request target, decoded. */
-    fun queryU(target: String): String? =
-        Regex("""[?&]u=([^&]*)""").find(target)?.groupValues?.get(1)?.let { runCatching { URLDecoder.decode(it, "UTF-8") }.getOrNull() }
+    fun queryU(target: String): String? = query(target, "u")
+
+    /** The `o` query parameter (the playlist `Origin`) of a loopback request target, decoded. */
+    fun queryO(target: String): String? = query(target, "o")
+
+    private fun query(target: String, name: String): String? =
+        Regex("""[?&]$name=([^&]*)""").find(target)?.groupValues?.get(1)?.let { runCatching { URLDecoder.decode(it, "UTF-8") }.getOrNull() }
 }

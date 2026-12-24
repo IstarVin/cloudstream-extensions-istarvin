@@ -1,9 +1,11 @@
 package com.nropvox
 
 import com.lagradost.api.Log
+import com.lagradost.cloudstream3.ErrorLoadingException
 import com.lagradost.cloudstream3.amap
 import com.lagradost.cloudstream3.USER_AGENT
 import com.lagradost.cloudstream3.app
+import com.lagradost.cloudstream3.network.CloudflareKiller
 import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.Qualities
@@ -14,8 +16,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import okhttp3.Interceptor
 import okhttp3.Request
 import org.jsoup.nodes.Document
 import java.io.IOException
@@ -30,9 +35,9 @@ import java.util.concurrent.TimeUnit
  * each file on R2 and behind a Google "Instant" mirror. Shared by the MoviesMod and OmniStream plugins.
  */
 object MoviesModSource {
-    // The site rotates its domain (.tw, .fi and now .free, each redirecting to the next); the modpro, gate and DriveSeed
-    // hosts are always read from the page links.
-    const val SITE = "https://moviesmod.free"
+    // The site rotates its domain (.tw, .fi, .free and now .ceo, each redirecting to the next); the modpro, gate and
+    // DriveSeed hosts are always read from the page links.
+    const val SITE = "https://moviesmod.ceo"
 
     /** Where search goes: [SITE], unless a plugin learned the current domain at runtime. */
     @Volatile
@@ -40,14 +45,70 @@ object MoviesModSource {
     private const val TAG = "MoviesMod"
     private const val PROBE_TTL_MS = 10 * 60 * 1000L
     private const val HOP_ATTEMPTS = 3
+    private const val SOLVE_RETRY_MS = 30_000L
 
-    /** One page of `/search/<q>/`, or null past the last page (a 404). */
+    // Search and the gate's last hop can be Cloudflare-challenged; only a challenged request goes to the solver.
+    private val cloudflare by lazy { CloudflareKiller() }
+    private val solveLock = Mutex()
+    private val solvedSlots = Semaphore(2)
+    private val solveFailed = ConcurrentHashMap<String, Long>()
+
+    /** One page of `/search/<q>/`, or null past the last page (a 404). Throws when the site refuses the search. */
     suspend fun search(query: String, page: Int = 1): Document? {
         val q = URLEncoder.encode(query.trim(), "UTF-8").replace("+", "%20")
         val url = if (page <= 1) "$site/search/$q/" else "$site/search/$q/page/$page/"
-        val res = app.get(url, timeout = 30L)
-        return if (res.isSuccessful) res.document else null
+        val res = pastChallenge { app.get(url, interceptor = it, timeout = 60L) }
+        if (res.code == 404) return null
+        if (!res.isSuccessful) {
+            Log.w(TAG, "search: HTTP ${res.code} from $url")
+            throw ErrorLoadingException("MoviesMod refused the search (HTTP ${res.code})")
+        }
+        return res.document
     }
+
+    /**
+     * [request] as is, and again through CloudflareKiller if that was challenged. The first solve of a host runs alone
+     * and the rest share its cookie two at a time: five requests inside the interceptor deadlock OkHttp.
+     */
+    private suspend fun pastChallenge(request: suspend (Interceptor?) -> NiceResponse): NiceResponse {
+        val plain = request(null)
+        if (!challenged(plain)) return plain
+        val host = plain.okhttpResponse.request.url.host
+        var refused: Map<String, String>? = null
+        repeat(2) {
+            solveLock.withLock {
+                val saved = cloudflare.savedCookies[host]
+                // CloudflareKiller replays a saved cookie without checking it, so a refused one is dropped here, unless
+                // another request has replaced it since.
+                if (saved == null || saved == refused) {
+                    // Don't open a WebView for every queued gate right after one failed.
+                    if (System.currentTimeMillis() - (solveFailed[host] ?: 0L) < SOLVE_RETRY_MS) return plain
+                    cloudflare.savedCookies.remove(host)
+                    return solve(host, request)
+                }
+                refused = saved
+            }
+            val replayed = solvedSlots.withPermit { request(cloudflare) }
+            if (!challenged(replayed)) return replayed
+        }
+        return plain
+    }
+
+    /** [request] through a fresh solve; one that fails or throws holds off the next for [SOLVE_RETRY_MS]. */
+    private suspend fun solve(host: String, request: suspend (Interceptor?) -> NiceResponse): NiceResponse {
+        try {
+            val solved = request(cloudflare)
+            if (challenged(solved)) solveFailed[host] = System.currentTimeMillis()
+            return solved
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            solveFailed[host] = System.currentTimeMillis()
+            throw e
+        }
+    }
+
+    private fun challenged(response: NiceResponse) = response.headers["cf-mitigated"] == "challenge"
 
     /** The quality pages of a post, batch zips left out. */
     fun sources(doc: Document): List<MmSource> = MoviesModParser.groups(doc).flatMap { group ->
@@ -142,7 +203,13 @@ object MoviesModSource {
         val page = app.post(step.action, data = step.fields, timeout = 30L).text
         val (key, token) = MoviesModParser.goToken(page) ?: return null
         val http2 = MoviesModParser.http2(step) ?: return null
-        val go = app.get("$origin/?$key=$token", cookies = mapOf(token to http2), allowRedirects = false, timeout = 30L)
+        val go = pastChallenge {
+            app.get("$origin/?$key=$token", cookies = mapOf(token to http2), allowRedirects = false, interceptor = it, timeout = 60L)
+        }
+        if (challenged(go)) Log.w(TAG, "gate $origin: HTTP ${go.code}, Cloudflare challenge not passed")
+        // CloudflareKiller's replay follows redirects, so it may already be at the file host.
+        val landed = go.okhttpResponse.request.url
+        if (landed.host != URI(origin).host) return landed.toString()
         return go.headers["location"] ?: MoviesModParser.redirect(go.text)
     }
 

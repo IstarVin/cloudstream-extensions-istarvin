@@ -2,7 +2,7 @@ package com.nropvox
 
 import com.fasterxml.jackson.annotation.JsonProperty
 
-/** Payload of `player.animotv.ru/#<base64>` (ANIMO-P). Only the fields the plugin reads. */
+/** ANIMO-P: `player.animotv.ru/v/<id>.json`, or the older `/#<base64>` payload. Only the fields the plugin reads. */
 data class AnimoPayload(
     @JsonProperty("master") val master: String? = null,
     @JsonProperty("alt") val alt: List<String>? = null,

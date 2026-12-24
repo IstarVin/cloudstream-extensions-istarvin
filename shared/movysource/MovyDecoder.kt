@@ -1,7 +1,7 @@
 package com.nropvox
 
 /**
- * Port of movy.sx's `enc=2` payload decoder: an XOR stream cipher keyed by the `/seed` string and the TMDB id.
+ * Port of movy.sc's `enc=2` payload decoder: an XOR stream cipher keyed by the `/seed` string and the TMDB id.
  * The plaintext starts with the magic "mvm1" followed by UTF-8 JSON.
  *
  * All arithmetic is 32-bit and wraps like the site's `Math.imul` / `>>> 0` code.

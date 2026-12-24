@@ -1,4 +1,4 @@
-version = 6
+version = 7
 
 cloudstream {
     authors = listOf("NropVox")
@@ -6,7 +6,7 @@ cloudstream {
     description = "Hollywood, dual-audio and anime movies and series from MoviesMod. Plays the DriveSeed mirrors of every quality: Cloud (R2) and Direct (worker) seek; Instant (Google) cannot seek, starts slowly, and may wait a few minutes for the site to hand out a fresh link."
     status = 1
     tvTypes = listOf("Movie", "TvSeries", "Anime")
-    iconUrl = "https://moviesmod.free/wp-content/uploads/2022/10/moviesmod.png"
+    iconUrl = "https://moviesmod.ceo/wp-content/uploads/2022/10/moviesmod.png"
 
     isCrossPlatform = true
 }

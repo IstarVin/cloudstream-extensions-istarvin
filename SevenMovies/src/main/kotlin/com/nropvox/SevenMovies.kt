@@ -36,9 +36,9 @@ import com.lagradost.cloudstream3.utils.ExtractorLink
 import kotlinx.coroutines.CancellationException
 import java.net.URLEncoder
 
-/** 7movies.ac: a TMDB-keyed catalog; playback is resolved by [SevenMoviesSource] in `shared/sevenmoviessource` (shared with OmniStream). */
+/** 7movies.la: a TMDB-keyed catalog; playback is resolved by [SevenMoviesSource] in `shared/sevenmoviessource` (shared with OmniStream). */
 class SevenMovies : MainAPI() {
-    override var mainUrl = "https://7movies.ac"
+    override var mainUrl = "https://7movies.la"
     override var name = "7Movies"
     override var lang = "en"
     override val hasMainPage = true

@@ -2,20 +2,14 @@ package com.nropvox
 
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.api.Log
+import com.lagradost.cloudstream3.ErrorLoadingException
 import com.lagradost.cloudstream3.SubtitleFile
-import com.lagradost.cloudstream3.amap
 import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.newSubtitleFile
-import com.lagradost.cloudstream3.runAllAsync
 import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.Qualities
-import com.lagradost.cloudstream3.utils.getQualityFromName
-import com.lagradost.cloudstream3.utils.loadExtractor
 import com.lagradost.cloudstream3.utils.newExtractorLink
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.atomic.AtomicBoolean
 
 /** Movie or episode `data` of KatDrama; movies use season 1, episode 1 like the site. */
 data class KatLink(
@@ -28,13 +22,12 @@ data class KatLink(
 )
 
 /**
- * k-drama.in's resolvers, keyed by TMDB id: `2.php` (devcorp HLS), `vid2.php` (KissKH / Castle HLS, series only)
- * and `yoy5.php` (asianctv → vidbasic mirror embeds). Shared by the KatDrama and OmniStream plugins.
+ * dramahq.tv's streams, keyed by TMDB id: the watch page embeds the HLS playlists (Castle and KissKH) and subtitle
+ * tracks it has for a title. Shared by the KatDrama and OmniStream plugins.
  */
 object KatDramaSource {
-    const val SITE = "https://k-drama.in"
+    const val SITE = "https://dramahq.tv"
     private const val TIMEOUT_S = 30L
-    private const val MIRROR_BUDGET_MS = 15_000L
 
     suspend fun load(
         link: KatLink,
@@ -42,71 +35,41 @@ object KatDramaSource {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        val found = AtomicBoolean(false)
-        val emit: (ExtractorLink) -> Unit = { found.set(true); callback(it) }
-        runAllAsync(
-            { devcorp(link, name, subtitleCallback, emit) },
-            { if (link.type == "tv") kisskh(link, name, subtitleCallback, emit) },
-            // The player waits for loadLinks to return; dead mirror hosts would hold it for 30 s or more.
-            { withTimeoutOrNull(MIRROR_BUDGET_MS) { vidbasic(link, name, subtitleCallback, emit) } },
-        )
-        return found.get()
-    }
-
-    /** Server 2: one HLS master (480p/720p, fMP4 segments named `.png`) and up to ~38 VTT tracks. */
-    private suspend fun devcorp(link: KatLink, name: String, subtitleCallback: (SubtitleFile) -> Unit, callback: (ExtractorLink) -> Unit) {
-        val resolved = KatDramaParser.server2(app.get("$SITE/2.php/${link.id}/${link.season}/${link.episode}", timeout = TIMEOUT_S).document)
-            ?: return
-        if (!KatDramaParser.titleMatches(link.title, link.year, resolved.title, resolved.year)) {
-            Log.i(name, "Server 2 matched \"${resolved.title}\" (${resolved.year}), not \"${link.title}\"; skipped")
-            return
+        val movie = link.type == "movie"
+        val resolved = resolve(if (movie) "movie" else "tv", link.id) ?: return false
+        val path = KatDramaParser.watchPath(resolved, link.season, link.episode) ?: return false
+        val data = KatDramaParser.pageData(app.get("$SITE$path", timeout = TIMEOUT_S).text) ?: run {
+            Log.w(name, "No page data on $path")
+            return false
         }
-        resolved.urls.forEach { url ->
-            callback(newExtractorLink(name, "$name Devcorp", url, ExtractorLinkType.M3U8) { quality = Qualities.Unknown.value })
+        val watch = KatDramaParser.watch(data)
+        if (watch.id != link.id || (!movie && (watch.season != link.season || watch.episode != link.episode))) {
+            Log.w(name, "$path is id ${watch.id} S${watch.season}E${watch.episode}, not the one asked for; skipped")
+            return false
         }
-        resolved.subtitles.forEach { (label, url) -> subtitleCallback(newSubtitleFile(label, url)) }
-    }
-
-    /** Server 6: KissKH (and Castle) playlists for series; titles come from the TMDB id, so no name check. */
-    private suspend fun kisskh(link: KatLink, name: String, subtitleCallback: (SubtitleFile) -> Unit, callback: (ExtractorLink) -> Unit) {
-        val html = app.get("$SITE/vid2.php/${link.id}/${link.season}/${link.episode}", timeout = TIMEOUT_S).text
-        val (sources, subtitles) = KatDramaParser.server6(html)
-        sources.forEach { source ->
-            // Castle segments are TS named `.jpg`, so the playlist goes to the player as-is.
-            callback(newExtractorLink(name, "$name ${source.provider}", source.url, ExtractorLinkType.M3U8) {
-                quality = source.quality?.let { getQualityFromName(it) } ?: Qualities.Unknown.value
+        if (watch.streams.isEmpty()) {
+            // The site extracts other titles on demand through `/api/v1/extract/`, which refuses plain clients.
+            Log.i(name, "No streams on $path")
+            return false
+        }
+        watch.subtitles.forEach { (label, url) -> subtitleCallback(newSubtitleFile(label, url)) }
+        watch.streams.forEach { stream ->
+            // Castle segments are MPEG-TS named `.jpg`, so the playlist goes to the player as-is.
+            val label = listOf("$name ${stream.server}", stream.languages.joinToString()).filter { it.isNotBlank() }
+            callback(newExtractorLink(name, label.joinToString(" · "), stream.url, ExtractorLinkType.M3U8) {
+                quality = stream.height ?: Qualities.Unknown.value
             })
         }
-        subtitles.forEach { (label, url) -> subtitleCallback(newSubtitleFile(label, url)) }
+        return true
     }
 
-    /** Server 7: asianctv episode → vidbasic page → dood / hglink / mixdrop / streamtape mirrors (often dead or slow). */
-    private suspend fun vidbasic(link: KatLink, name: String, subtitleCallback: (SubtitleFile) -> Unit, callback: (ExtractorLink) -> Unit) {
-        val json = app.get("$SITE/yoy5.php?id=${link.id}&s=${link.season}&e=${link.episode}&ajax=1", timeout = TIMEOUT_S).text
-        val resolved = KatDramaParser.server7(json) ?: return
-        if (!KatDramaParser.titleMatches(link.title, link.year, resolved.title, resolved.year) ||
-            (resolved.episode != null && resolved.episode != link.episode)) {
-            Log.i(name, "Server 7 matched \"${resolved.title}\" (${resolved.year}) ep ${resolved.episode}, not \"${link.title}\"; skipped")
-            return
-        }
-        resolved.urls.amap { page ->
-            val mirrors = try {
-                KatDramaParser.mirrors(app.get(page, referer = "$SITE/", timeout = TIMEOUT_S).text)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(name, "vidbasic $page failed: ${e.message}")
-                emptyList()
-            }
-            mirrors.amap { mirror ->
-                try {
-                    loadExtractor(mirror, page, subtitleCallback, callback)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.w(name, "Mirror $mirror failed: ${e.message}")
-                }
+    /** The catalog entry of a TMDB id, or null when the site doesn't list it (a 404). Throws on any other error. */
+    suspend fun resolve(type: String, id: Int) =
+        app.get("$SITE/api/v1/catalog/resolve/$type/$id", timeout = TIMEOUT_S).let { res ->
+            when {
+                res.isSuccessful -> KatDramaParser.json(res.text)
+                res.code == 404 -> null
+                else -> throw ErrorLoadingException("KatDrama answered HTTP ${res.code}")
             }
         }
-    }
 }

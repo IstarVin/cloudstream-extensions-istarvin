@@ -1,10 +1,10 @@
-version = 13
+version = 14
 
 cloudstream {
     authors = listOf("NropVox")
     language = "en"
     description =
-        "Live sports and TV from streamcorner.st: NBA (live and full-game replays), NFL/CFB, UEFA Nations League, soccer, all-sports schedules and 24/7 channels. " +
+        "Live sports and TV from StreamCorner (cornerstream.tech): NBA (live and full-game replays), NFL/CFB, UEFA Nations League, soccer, all-sports schedules and 24/7 channels. " +
         "The site encrypts its catalog, so the plugin runs its decoder in a hidden WebView. Supports plain HLS, Amazon ClearKey DASH and NBA replay streams; links take a few seconds."
 
     /**
@@ -16,7 +16,7 @@ cloudstream {
      **/
     status = 1 // will be 3 if unspecified
     tvTypes = listOf("Live")
-    iconUrl = "https://streamcorner.st/apple-touch-icon.png"
+    iconUrl = "https://cornerstream.tech/apple-touch-icon.png"
 
     requiresResources = true
 }

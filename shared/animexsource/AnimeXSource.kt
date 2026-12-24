@@ -1,5 +1,6 @@
 package com.nropvox
 
+import com.lagradost.api.Log
 import com.lagradost.cloudstream3.SubtitleFile
 import com.lagradost.cloudstream3.USER_AGENT
 import com.lagradost.cloudstream3.amap
@@ -12,6 +13,7 @@ import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.Qualities
 import com.lagradost.cloudstream3.utils.getQualityFromName
 import com.lagradost.cloudstream3.utils.newExtractorLink
+import kotlinx.coroutines.CancellationException
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URLEncoder
@@ -60,10 +62,9 @@ object AnimeXSource {
         val subtitleLabels = mutableMapOf<String, Int>()
         var found = false
 
-        // Providers fail independently (nero has been returning 403 upstream), so try them all.
-        providers.amap { provider ->
+        suspend fun loadProvider(provider: String) {
             val sources = fetch<Sources>("$PP_API/sources?$episodeQuery&type=$lang&providerId=${encode(provider)}")
-                ?: return@amap
+                ?: return
             // Each provider's media hosts check for the Referer of the embed it was scraped from.
             val mediaHeaders = browserHeaders + sources.headers.orEmpty()
             val label = "$name ${provider.replaceFirstChar { it.uppercase() }} ${lang.uppercase()}"
@@ -92,6 +93,18 @@ object AnimeXSource {
                     if (count == 1) base else "$base $count"
                 } ?: continue
                 subtitleCallback(newSubtitleFile(trackLabel, url) { headers = mediaHeaders })
+            }
+        }
+
+        // Providers fail independently (nero has been returning 403 upstream), so try them all; `amap` doesn't
+        // catch, and one failure would otherwise cancel the rest.
+        providers.amap { provider ->
+            try {
+                loadProvider(provider)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(name, "$provider for $slug ep $episode ($lang): $e")
             }
         }
         return found

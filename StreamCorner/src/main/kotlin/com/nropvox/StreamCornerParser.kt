@@ -12,7 +12,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-/** Pure parsing for streamcorner.st: the bootstrap, page URLs, worker messages and replies, schedule times. */
+/** Pure parsing for StreamCorner: the bootstrap, page URLs, worker messages and replies, schedule times. */
 object StreamCornerParser {
     private val mapper = jacksonObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
 
@@ -119,6 +119,16 @@ object StreamCornerParser {
             ?: return null
         return ref.first to URLDecoder.decode(ref.second, "UTF-8")
     }
+
+    /** Former mirrors: streamcorner.st no longer resolves, the other two only redirect. */
+    private val retiredHosts = setOf("streamcorner.st", "streamcorner.foo", "streamcorner.fun")
+
+    fun isRetired(url: String): Boolean =
+        url.trim().substringAfter("://").substringBefore('/').lowercase().removePrefix("www.") in retiredHosts
+
+    /** The origin to use for a [saved] mirror setting: [default] when it is empty or names a retired domain. */
+    fun mirrorUrl(saved: String, default: String): String =
+        saved.trim().trimEnd('/').takeUnless { it.isEmpty() || isRetired(it) } ?: default
 
     fun title(item: SCItem): String? {
         item.eventName?.trim()?.ifEmpty { null }?.let { return it }
@@ -318,7 +328,7 @@ object StreamCornerParser {
         return java.net.URI(playlistUrl).resolve(uri).toString()
     }
 
-    /** The page that starts the site's worker; served by the WebView at a streamcorner.st URL. */
+    /** The page that starts the site's worker; served by the WebView at a StreamCorner URL. */
     /**
      * The page the worker runs behind. When the site's module signs its messages ([tokenField]), the worker URL
      * carries a random `#token` and every message repeats it plus a fresh nonce, as the site's own code does.
@@ -352,7 +362,7 @@ function csCall(id, msg) {
 }
 </script></body></html>"""
 
-    /** A streamcorner.st page framing one embed, as the site does; some embeds blank themselves when not framed. */
+    /** A StreamCorner page framing one embed, as the site does; some embeds blank themselves when not framed. */
     fun playerHtml(embedUrl: String): String = """<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html,body,iframe{margin:0;border:0;width:100%;height:100%;background:#000}</style></head><body>

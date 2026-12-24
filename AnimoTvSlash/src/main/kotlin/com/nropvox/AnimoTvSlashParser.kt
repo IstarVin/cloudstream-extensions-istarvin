@@ -17,6 +17,14 @@ object AnimoTvSlashParser {
     private val seriesPath = Regex("""^/anime/[^/]+/?$""")
     private val digits = Regex("""\d+""")
     private val year = Regex("""\d{4}""")
+    private val playerPage = Regex("""animotvslash\.org/(?:plyr|jw|vidstack)-player/i-[A-Za-z0-9_-]+""")
+    private val playerId = Regex("""player\.animotv\.ru/e/([A-Za-z0-9_-]+)""")
+    private val cfgStart = Regex("""\bCFG\s*=\s*\{""")
+    private val cfgSrc = Regex("""\bsrc\s*:\s*"([^"]+)"""")
+    private val cfgSources = Regex("""\bsources\s*:\s*\[(\s*\{\s*"[^\]]*)\]""")
+    private val jsonObject = Regex("""\{[^\{\}]*\}""")
+    private val jsonSrc = Regex(""""src"\s*:\s*"([^"]+)"""")
+    private val jsonLabel = Regex(""""label"\s*:\s*"([^"]*)"""")
 
     /** Catalog page: `/anime/` archives are paged as `/anime/page/N/?query`, 48 cards each. */
     fun listUrl(mainUrl: String, query: String, page: Int): String {
@@ -57,7 +65,38 @@ object AnimoTvSlashParser {
     /** `720p` to 720. */
     fun qualityHeight(label: String?): Int? = label?.let { digits.find(it)?.value?.toIntOrNull() }
 
-    /** The JSON inside a first-party player URL: `player.animotv.ru/#<b64>` or `/jw-player/<b64>`. */
+    /** True for `/plyr-player/i-<id>` (and `jw-`, `vidstack-`): the media is in the page's `CFG`, not in the URL. */
+    fun isPlayerPage(src: String): Boolean = playerPage.containsMatchIn(src)
+
+    /** `player.animotv.ru/e/<id>` to its `/v/<id>.json`, which has the shape of [playerPayload]; null otherwise. */
+    fun playerJsonUrl(src: String): String? =
+        playerId.find(src)?.let { "https://player.animotv.ru/v/${it.groupValues[1]}.json" }
+
+    /** A media file named by a player page's `CFG`; [label] is a `sources` entry's `480p`. */
+    data class PlayerMedia(val url: String, val label: String? = null)
+
+    /** The `sources` of a player page's `CFG` when it lists any, else its `src`. */
+    fun playerMedia(html: String): List<PlayerMedia> {
+        val start = cfgStart.find(html) ?: return emptyList()
+        val cfg = html.substring(start.range.last)
+        fun clean(url: String) = url.replace("\\/", "/")
+        val sources = cfgSources.find(cfg)?.let { list ->
+            jsonObject.findAll(list.groupValues[1]).mapNotNull { entry ->
+                val url = jsonSrc.find(entry.value)?.groupValues?.get(1) ?: return@mapNotNull null
+                PlayerMedia(clean(url), jsonLabel.find(entry.value)?.groupValues?.get(1))
+            }.toList()
+        }.orEmpty()
+        return sources.ifEmpty { listOfNotNull(cfgSrc.find(cfg)?.let { PlayerMedia(clean(it.groupValues[1])) }) }
+    }
+
+    /**
+     * cdn.videas.fr answers 403 to `Referer: animotvslash.org` but plays for its own player's origin or no referer;
+     * ia.animotvslash.ru (playlists, segments, subtitles) answers 403 to everything but the player's origin.
+     */
+    fun mediaReferer(url: String): String =
+        if ("videas.fr" in url || "ia.animotvslash.ru" in url) "https://player.animotv.ru/" else ""
+
+    /** The JSON inside an older first-party player URL: `player.animotv.ru/#<b64>` or `/jw-player/<b64>`. */
     fun playerPayload(src: String): String? {
         val token = when {
             "#" in src -> src.substringAfterLast('#')

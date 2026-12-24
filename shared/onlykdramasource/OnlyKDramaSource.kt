@@ -65,16 +65,18 @@ object OnlyKDramaSource {
 
     /**
      * Search result page [page]. Later pages are the `advance-search` URLs the result page links to; the older
-     * `page/N/?s=` form is the fallback. Past the last page the site answers 404, which reads as no cards.
+     * `page/N/?s=` form is the fallback. Later pages that list results can answer 404, so a page counts by its cards
+     * ([get] has already dealt with challenge pages); null when it has none.
      */
     suspend fun search(query: String, page: Int = 1): Document? {
         val q = URLEncoder.encode(query.trim(), "UTF-8")
-        if (page <= 1) return site.get("$home/?s=$q").let { r -> r.document.takeIf { r.code != 404 } }
-        val advanced = site.get("$home/advance-search/?q=$q&paged=$page")
-        if (advanced.code != 404 && OnlyKDramaParser.cards(advanced.document, home).isNotEmpty()) return advanced.document
-        val classic = site.get("$home/page/$page/?s=$q")
-        return classic.document.takeIf { classic.code != 404 }
+        if (page <= 1) return listing(site.get("$home/?s=$q"))
+        return listing(site.get("$home/advance-search/?q=$q&paged=$page"))
+            ?: listing(site.get("$home/page/$page/?s=$q"))
     }
+
+    private fun listing(response: NiceResponse): Document? =
+        response.document.takeIf { OnlyKDramaParser.cards(it, home).isNotEmpty() }
 
     suspend fun loadLinks(links: OkLinks, name: String, callback: (ExtractorLink) -> Unit): Boolean {
         val hosts = NexdriveResolver(name)

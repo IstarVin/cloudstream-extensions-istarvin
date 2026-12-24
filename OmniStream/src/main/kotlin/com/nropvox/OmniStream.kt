@@ -40,7 +40,7 @@ import java.net.URLEncoder
  * title on by search ([OmniStreamSites]: Vegamovies, MoviesMod, 4KHDHub, MkvBase, plus KissKH and GoPlay for Asian
  * titles), and for anime also the AniList-keyed AnimoTv, Ani.pm, Reanime, AnimeX, KotoPlay and Flicx after a TMDB → AniList lookup. Their
  * resolvers are compiled in from `shared/`, and [OmniLinkRace] runs them in parallel against a deadline. Titles with
- * an IMDb id also get Vadapav's files and OpenSubtitles' subtitles from their Stremio addons ([OmniStremio]).
+ * an IMDb id also get OpenSubtitles' subtitles from its Stremio addon ([OmniStremio]).
  */
 class OmniStream : MainAPI() {
     override var mainUrl = "https://www.themoviedb.org"
@@ -277,8 +277,7 @@ class OmniStream : MainAPI() {
             "4KHDHub" to { _, links -> find()?.let { link -> OmniStreamSites.fourKHDHub(link, "4KHDHub", links) } },
             "MkvBase" to { _, links -> find()?.let { link -> OmniStreamSites.mkvBase(link, "MkvBase", links) } },
             "NetMirror" to { subs, links -> find()?.let { link -> OmniStreamSites.netMirror(link, subs, links) } },
-            // Both skip titles without an IMDb id.
-            "Vadapav" to { _, links -> find()?.let { link -> OmniStremio.streams(OmniStremio.VADAPAV, link, "Vadapav", links) } },
+            // Skips titles without an IMDb id.
             "OpenSubtitles" to { subs, _ -> find()?.let { link -> OmniStremio.subtitles(OmniStremio.OPENSUBTITLES, link, subs) } },
         )
     }

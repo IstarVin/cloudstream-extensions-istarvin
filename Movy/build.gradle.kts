@@ -1,10 +1,10 @@
-version = 3
+version = 4
 
 cloudstream {
     authors = listOf("NropVox")
     language = "en"
     description =
-        "Movies and TV shows from movy.sx. Decrypts movy's stream resolvers and lists every working server."
+        "Movies and TV shows from movy.sc. Decrypts movy's stream resolvers and lists every working server."
 
     /**
      * Status int as the following:
@@ -15,7 +15,7 @@ cloudstream {
      **/
     status = 1 // will be 3 if unspecified
     tvTypes = listOf("Movie", "TvSeries")
-    iconUrl = "https://www.google.com/s2/favicons?domain=movy.sx&sz=%size%"
+    iconUrl = "https://www.google.com/s2/favicons?domain=movy.sc&sz=%size%"
 
     isCrossPlatform = true
 }

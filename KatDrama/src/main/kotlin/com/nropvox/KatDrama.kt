@@ -1,6 +1,5 @@
 package com.nropvox
 
-import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.api.Log
 import com.lagradost.cloudstream3.Actor
 import com.lagradost.cloudstream3.ActorData
@@ -28,84 +27,80 @@ import com.lagradost.cloudstream3.newTvSeriesLoadResponse
 import com.lagradost.cloudstream3.newTvSeriesSearchResponse
 import com.lagradost.cloudstream3.utils.AppUtils.parseJson
 import com.lagradost.cloudstream3.utils.AppUtils.toJson
-import com.lagradost.cloudstream3.utils.AppUtils.tryParseJson
 import com.lagradost.cloudstream3.utils.ExtractorLink
 import kotlinx.coroutines.CancellationException
 import java.net.URLEncoder
+import java.util.Calendar
 
 /**
- * k-drama.in ("KatDrama") is a PHP skin over TMDB: lists and title pages are server-rendered HTML keyed by TMDB id,
- * search is a TMDB `search/multi` proxy, and streams come from the site's own resolvers, run by [KatDramaSource]
- * in `shared/katdramasource` (shared with OmniStream).
+ * dramahq.tv ("KatDrama", formerly k-drama.in) is a catalog over TMDB: lists and search come from its JSON API, title
+ * pages embed their data, and streams are read by [KatDramaSource] in `shared/katdramasource` (shared with OmniStream).
  */
 class KatDrama : MainAPI() {
-    override var mainUrl = "https://k-drama.in"
+    override var mainUrl = KatDramaSource.SITE
     override var name = "KatDrama"
     override var lang = "en"
     override val hasMainPage = true
     override val hasQuickSearch = true
     override val supportedTypes = setOf(TvType.AsianDrama, TvType.Movie)
 
-    // `/explore` query strings; `upcoming` is left out because those titles have no streams yet.
+    // `catalog/discover` queries. Genre 18 is Drama, which leaves out variety shows.
     override val mainPage = mainPageOf(
-        "type=kdrama&sort=popular" to "Popular K-Dramas",
-        "type=kdrama&sort=newest" to "Latest K-Dramas",
-        "type=kdrama&sort=rating" to "Top Rated K-Dramas",
-        "type=kdrama&provider=netflix&sort=popular" to "Netflix K-Dramas",
-        "type=cdrama&sort=popular" to "Chinese Dramas",
-        "type=jdrama&sort=popular" to "Japanese Dramas",
-        "type=thai&sort=popular" to "Thai Dramas",
-        "type=movie&sort=popular" to "Asian Movies",
+        "types=tv&countries=KR&includeGenres=18&sort=popularity" to "Popular K-Dramas",
+        "types=tv&countries=KR&includeGenres=18&sort=newest&minRating=1" to "Latest K-Dramas",
+        "types=tv&countries=KR&includeGenres=18&sort=rating" to "Top Rated K-Dramas",
+        "types=tv&countries=CN&includeGenres=18&sort=popularity" to "Chinese Dramas",
+        "types=tv&countries=JP&includeGenres=18&sort=popularity" to "Japanese Dramas",
+        "types=tv&countries=TH&includeGenres=18&sort=popularity" to "Thai Dramas",
+        "types=movie&countries=KR,CN,JP,TH&sort=popularity" to "Asian Movies",
     )
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
-        val doc = app.get("$mainUrl/explore?${request.data}&page=$page").document
-        val items = KatDramaParser.cards(doc, mainUrl).map { card ->
-            if (card.isMovie) {
-                newMovieSearchResponse(card.title, card.url, TvType.Movie) { posterUrl = card.poster; year = card.year }
-            } else {
-                newTvSeriesSearchResponse(card.title, card.url, TvType.AsianDrama) { posterUrl = card.poster; year = card.year }
-            }
-        }
-        return newHomePageResponse(request.name, items, hasNext = items.isNotEmpty() && KatDramaParser.hasNextPage(doc, page))
+        // Newest-first starts with announced titles years ahead unless the year is capped.
+        val cap = if ("sort=newest" in request.data) "&yearTo=${Calendar.getInstance().get(Calendar.YEAR)}" else ""
+        val root = KatDramaParser.json(app.get("$mainUrl/api/v1/catalog/discover?scope=global&${request.data}$cap&page=$page").text)
+            ?: throw ErrorLoadingException("Could not load ${request.name}")
+        // These are drama rows, and the API's `excludeGenres` still lets anime through.
+        val cards = KatDramaParser.cards(root, mainUrl).filterNot { it.animation }
+        val items = cards.map { it.toSearchResponse() }
+        return newHomePageResponse(request.name, items, hasNext = items.isNotEmpty() && KatDramaParser.hasNext(root, page))
     }
 
-    /** TMDB `search/multi`: one page of 20, `page` is ignored, people are mixed in. */
     override suspend fun search(query: String, page: Int): SearchResponseList {
-        if (query.isBlank() || page > 1) return newSearchResponseList(emptyList(), hasNext = false)
-        val json = app.get("$mainUrl/api.php?action=search&q=${URLEncoder.encode(query.trim(), "UTF-8")}").text
-        val items = tryParseJson<SearchResults>(json)?.results.orEmpty().mapNotNull { it.toSearchResponse() }
-        return newSearchResponseList(items, hasNext = false)
+        if (query.isBlank()) return newSearchResponseList(emptyList(), hasNext = false)
+        val url = "$mainUrl/api/v1/catalog/search?q=${URLEncoder.encode(query.trim(), "UTF-8")}&page=$page"
+        val root = KatDramaParser.json(app.get(url).text) ?: throw ErrorLoadingException("Could not search $name")
+        val items = KatDramaParser.cards(root, mainUrl).map { it.toSearchResponse() }
+        return newSearchResponseList(items, hasNext = items.isNotEmpty() && KatDramaParser.hasNext(root, page))
     }
 
     override suspend fun quickSearch(query: String): List<SearchResponse> =
         if (query.trim().length < 2) emptyList() else search(query, 1).items
 
-    private fun SearchResult.toSearchResponse(): SearchResponse? {
-        val id = id ?: return null
-        val isMovie = when (mediaType) {
-            "movie" -> true
-            "tv" -> false
-            null -> title != null && name == null
-            else -> return null
+    private fun KatDramaParser.Card.toSearchResponse(): SearchResponse = if (isMovie) {
+        newMovieSearchResponse(title, url, TvType.Movie) {
+            posterUrl = poster
+            this.year = this@toSearchResponse.year
         }
-        val label = (if (isMovie) title else name) ?: name ?: title ?: return null
-        val url = KatDramaParser.detailUrl(mainUrl, if (isMovie) "movie" else "tv", id, label)
-        val poster = posterPath?.let { "$TMDB_IMAGE/w500$it" }
-        val year = (releaseDate ?: firstAirDate)?.take(4)?.toIntOrNull()
-        return if (isMovie) {
-            newMovieSearchResponse(label, url, TvType.Movie) { posterUrl = poster; this.year = year }
-        } else {
-            newTvSeriesSearchResponse(label, url, TvType.AsianDrama) { posterUrl = poster; this.year = year }
+    } else {
+        newTvSeriesSearchResponse(title, url, TvType.AsianDrama) {
+            posterUrl = poster
+            this.year = this@toSearchResponse.year
         }
     }
 
+    private suspend fun page(url: String): KatDramaParser.Details? =
+        KatDramaParser.pageData(app.get(url).text)?.let { KatDramaParser.details(it) }
+
     override suspend fun load(url: String): LoadResponse {
-        val (type, id) = KatDramaParser.idOf(url) ?: throw ErrorLoadingException("Not a KatDrama title URL: $url")
-        val pageUrl = url.substringBefore('?')
-        val doc = app.get(pageUrl).document
-        // Season 1 is what the bare page shows; other seasons are `?season=N`.
-        val first = KatDramaParser.details(doc, season = 1) ?: throw ErrorLoadingException("Could not parse $pageUrl")
+        // Titles saved from k-drama.in carry the TMDB id; dramahq.tv names them by slug.
+        val pageUrl = KatDramaParser.idOf(url)?.let { (type, id) ->
+            val path = KatDramaSource.resolve(type, id)?.let { KatDramaParser.detailPath(it) }
+                ?: throw ErrorLoadingException("$name no longer lists this title")
+            "$mainUrl$path"
+        } ?: url
+        // The bare series page shows season 1.
+        val first = page(pageUrl) ?: throw ErrorLoadingException("Could not parse $pageUrl")
 
         fun LoadResponse.fill() {
             posterUrl = first.poster
@@ -113,32 +108,33 @@ class KatDrama : MainAPI() {
             plot = first.plot
             year = first.year
             tags = first.genres
-            score = first.rating?.toDoubleOrNull()?.let { Score.from10(it) }
+            score = first.rating?.let { Score.from10(it) }
             actors = first.cast.map { ActorData(Actor(it.name, it.image), roleString = it.role) }
-            addTMDbId(id.toString())
+            addTMDbId(first.id.toString())
         }
 
-        if (type == "movie") {
-            val data = KatLink(id, "movie", 1, 1, first.title, first.year).toJson()
+        if (first.isMovie) {
+            val data = KatLink(first.id, "movie", 1, 1, first.title, first.year).toJson()
             return newMovieLoadResponse(first.title, pageUrl, TvType.Movie, data) { fill() }
         }
 
-        val others = first.seasons.filter { it != 1 }
-        val seasons = listOf(first.episodes) + others.amap { season ->
+        val shown = first.episodes.firstOrNull()?.season
+        val others = first.seasons.filter { it.first != shown }.amap { (season, path) ->
             try {
-                KatDramaParser.details(app.get("$pageUrl?season=$season").document, season)?.episodes.orEmpty()
+                page("$mainUrl$path")?.episodes.orEmpty()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(name, "Season $season of $id failed: ${e.message}")
+                Log.w(name, "Season $season of ${first.id} failed: ${e.message}")
                 emptyList()
             }
         }
-        val episodes = seasons.flatten().map { episode ->
-            newEpisode(KatLink(id, "tv", episode.season, episode.number, first.title, first.year).toJson()) {
+        val episodes = (first.episodes + others.flatten()).sortedWith(compareBy({ it.season }, { it.number })).map { episode ->
+            newEpisode(KatLink(first.id, "tv", episode.season, episode.number, first.title, first.year).toJson()) {
                 name = episode.name
                 season = episode.season
                 this.episode = episode.number
+                description = episode.plot
                 posterUrl = episode.still
                 addDate(episode.date)
             }
@@ -152,20 +148,4 @@ class KatDrama : MainAPI() {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean = KatDramaSource.load(parseJson<KatLink>(data), name, subtitleCallback, callback)
-
-    data class SearchResults(@JsonProperty("results") val results: List<SearchResult>? = null)
-
-    data class SearchResult(
-        @JsonProperty("id") val id: Int? = null,
-        @JsonProperty("media_type") val mediaType: String? = null,
-        @JsonProperty("name") val name: String? = null,
-        @JsonProperty("title") val title: String? = null,
-        @JsonProperty("poster_path") val posterPath: String? = null,
-        @JsonProperty("first_air_date") val firstAirDate: String? = null,
-        @JsonProperty("release_date") val releaseDate: String? = null,
-    )
-
-    private companion object {
-        const val TMDB_IMAGE = "https://image.tmdb.org/t/p"
-    }
 }

@@ -53,13 +53,19 @@ object DuloSource {
         val hosts = (1..3).shuffled()
         for (host in hosts.take(2)) {
             try {
-                val answer = app.get(DuloParser.zcdnUrl(domain, host, link), timeout = 15L).text
+                val response = app.get(DuloParser.zcdnUrl(domain, host, link), timeout = 15L)
+                val answer = response.text
+                // A broken copy (500) or a refusing one (401) says nothing about the other hosts.
+                if (!response.isSuccessful) {
+                    Log.w(label, "Pickle zcdn$host: HTTP ${response.code} ${answer.take(80)}")
+                    continue
+                }
                 val playUrl = DuloParser.zcdnPlayUrl(answer, domain)
                     ?: return false.also { Log.d(label, "Pickle: no stream (${answer.take(80)})") }
                 val master = app.get(playUrl, timeout = 15L)
                 if (!master.isSuccessful || !master.text.trimStart().startsWith("#EXTM3U")) {
-                    Log.w(label, "Pickle: master HTTP ${master.code}")
-                    return false
+                    Log.w(label, "Pickle zcdn$host: master HTTP ${master.code}")
+                    continue
                 }
                 callback(newExtractorLink("$label Pickle", "$label Pickle", playUrl, ExtractorLinkType.M3U8) {
                     quality = DuloParser.topHeight(master.text) ?: Qualities.Unknown.value

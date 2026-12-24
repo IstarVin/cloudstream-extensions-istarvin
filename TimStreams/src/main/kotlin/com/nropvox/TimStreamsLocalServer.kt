@@ -1,6 +1,7 @@
 package com.nropvox
 
 import com.lagradost.api.Log
+import java.io.DataInputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.InetAddress
@@ -15,9 +16,9 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 /**
- * Plays tim-streams.com streams for the player over loopback. The origin's playlist needs an `Origin` header the
- * player can't send and lists PNG images instead of MPEG-TS segments (see [TimStreamsSegment]), so:
- *  - `/m.m3u8?u=<variant url>` fetches the live media playlist on every request and points its segments at us,
+ * Plays tim-streams.com streams whose playlist lists PNG images instead of MPEG-TS segments (see [TimStreamsSegment])
+ * over loopback (plain TS streams are linked directly and don't come here):
+ *  - `/m.m3u8?o=<origin>&u=<variant url>` fetches the live media playlist on every request and points its segments at us,
  *  - `/s.ts?u=<segment url>` downloads a segment image and answers with the MPEG-TS inside it.
  * Nothing is kept per stream except a small cache of segments being fetched ahead, so a link keeps working for as
  * long as the origin's signed playlist URL does (about 2.5 hours). Every thread started here is wrapped, because an
@@ -28,6 +29,7 @@ object TimStreamsLocalServer {
     private const val MAX_CACHED_SEGMENTS = 8
     private const val PREFETCH = 4
     private const val SEGMENT_WAIT_SECONDS = 25L
+    private const val HEAD_BYTES = 189
 
     private var server: ServerSocket? = null
     private val workers: ExecutorService = Executors.newFixedThreadPool(4) { task ->
@@ -41,15 +43,18 @@ object TimStreamsLocalServer {
         }
     }
 
-    /** Loopback URL of the live media playlist at [variantUrl]. */
+    /** Loopback URL of the live media playlist at [variantUrl], fetched with the embed's [origin]. */
     @Synchronized
-    fun playlistUrl(variantUrl: String): String {
+    fun playlistUrl(variantUrl: String, origin: String): String {
         val port = (server ?: start()).localPort
-        return "http://127.0.0.1:$port/m.m3u8?u=" + URLEncoder.encode(variantUrl, "UTF-8")
+        return "http://127.0.0.1:$port/m.m3u8?o=" + URLEncoder.encode(origin, "UTF-8") + "&u=" + URLEncoder.encode(variantUrl, "UTF-8")
     }
 
     /** Text of a playlist from the stream origin, or null (404 means the signed URL expired or the headers are wrong). */
-    fun fetchText(url: String): String? = fetch(url, playlist = true)?.decodeToString()
+    fun fetchText(url: String, origin: String): String? = fetch(url, origin)?.decodeToString()
+
+    /** Whether the segment at [url] is plain MPEG-TS; reads only its first two packets' worth of bytes. */
+    fun isPlainTs(url: String): Boolean = fetch(url, head = HEAD_BYTES)?.let(TimStreamsSegment::isTs) == true
 
     @Synchronized
     private fun start(): ServerSocket {
@@ -112,14 +117,14 @@ object TimStreamsLocalServer {
     private fun respond(target: String): Pair<String, ByteArray>? {
         val remote = TimStreamsParser.queryU(target) ?: return null
         return when {
-            target.startsWith("/m.m3u8") -> playlist(remote)?.let { "application/vnd.apple.mpegurl" to it.toByteArray() }
+            target.startsWith("/m.m3u8") -> playlist(remote, TimStreamsParser.queryO(target) ?: return null)?.let { "application/vnd.apple.mpegurl" to it.toByteArray() }
             target.startsWith("/s.ts") -> segment(remote)?.let { "video/mp2t" to it }
             else -> null
         }
     }
 
-    private fun playlist(variantUrl: String): String? {
-        val text = fetchText(variantUrl) ?: return null
+    private fun playlist(variantUrl: String, origin: String): String? {
+        val text = fetchText(variantUrl, origin) ?: return null
         val port = server?.localPort ?: return null
         val rewritten = TimStreamsParser.rewriteMedia(text, variantUrl, "http://127.0.0.1:$port/s.ts")
         // Start unwrapping what the player will ask for next while it is still reading the playlist.
@@ -144,21 +149,25 @@ object TimStreamsLocalServer {
     }
 
     private fun download(url: String): ByteArray? {
-        val png = fetch(url, playlist = false) ?: return null
+        val png = fetch(url) ?: return null
         val ts = TimStreamsSegment.unwrap(png)
         if (ts == null) Log.w(TAG, "segment is not a KWP1 image (${png.size} bytes): ${url.substringBefore('?')}")
         return ts
     }
 
-    private fun fetch(url: String, playlist: Boolean): ByteArray? {
+    /** [origin] is for playlists only; [head] reads just that many leading bytes. */
+    private fun fetch(url: String, origin: String? = null, head: Int = 0): ByteArray? {
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.setRequestProperty("User-Agent", TimStreamsParser.BROWSER_USER_AGENT)
         // The origin 404s a playlist without the embed's Origin, and answers with the right one only for browsers.
-        if (playlist) connection.setRequestProperty("Origin", TimStreamsParser.EMBED_ORIGIN)
+        if (origin != null) connection.setRequestProperty("Origin", origin)
+        if (head > 0) connection.setRequestProperty("Range", "bytes=0-${head - 1}")
         connection.connectTimeout = 8_000
         connection.readTimeout = 15_000
         return try {
-            if (connection.responseCode == 200) connection.inputStream.use { it.readBytes() }
+            if (connection.responseCode == 200 || (head > 0 && connection.responseCode == 206)) connection.inputStream.use {
+                if (head > 0) ByteArray(head).also { bytes -> DataInputStream(it).readFully(bytes) } else it.readBytes()
+            }
             else null.also { Log.w(TAG, "${connection.responseCode} ${url.substringBefore('?')}") }
         } catch (e: Exception) {
             Log.w(TAG, "${e.javaClass.simpleName} ${url.substringBefore('?')}")

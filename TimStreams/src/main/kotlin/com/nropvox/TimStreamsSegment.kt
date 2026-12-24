@@ -7,14 +7,21 @@ import java.util.zip.Inflater
  * tim-streams.com hides its HLS segments on TikTok's image CDN: each "segment" is a PNG whose RGB pixel bytes (row
  * major) hold `KWP1`, a big-endian u32 length and then that many bytes of MPEG-TS. This reads such a PNG by hand
  * (zlib inflate and PNG unfiltering) instead of through `BitmapFactory`, which would cost a 2 MB bitmap per segment.
- * Reference: `png_segment_to_ts.py` in the recon folder.
+ * Reference: `png_segment_to_ts.py` in the recon folder. Newer streams list plain MPEG-TS, which is passed through.
  */
 object TimStreamsSegment {
     private val PNG_SIGNATURE = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
     private val MAGIC = byteArrayOf('K'.code.toByte(), 'W'.code.toByte(), 'P'.code.toByte(), '1'.code.toByte())
 
-    /** The MPEG-TS inside a wrapped segment, or null when [png] isn't one (error page, other format, truncated). */
+    /** Whether [bytes] start like MPEG-TS: the sync byte at the head of each of the first two 188-byte packets. */
+    fun isTs(bytes: ByteArray): Boolean = bytes.size > 188 && bytes[0] == 0x47.toByte() && bytes[188] == 0x47.toByte()
+
+    /**
+     * The MPEG-TS of a segment: [png] itself when it already is TS, else what is wrapped in the image; null when it is
+     * neither (error page, other format, truncated).
+     */
     fun unwrap(png: ByteArray): ByteArray? {
+        if (isTs(png)) return png
         val pixels = pixels(png) ?: return null
         if (pixels.size < 8 || !pixels.copyOfRange(0, 4).contentEquals(MAGIC)) return null
         val length = readU32(pixels, 4)

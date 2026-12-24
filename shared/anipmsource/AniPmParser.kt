@@ -14,6 +14,8 @@ object AniPmParser {
     private val routeId = Regex("""/anime/[^/?#]*?-(\d+)(?:[/?#]|$)""")
     private val tokenParam = Regex("""[?&]t=([^&#]+)""")
     private val number = Regex("""\d+""")
+    private val resolution = Regex("""RESOLUTION=(\d+)x(\d+)""")
+    private val heights = listOf(3840 to 2160, 2560 to 1440, 1920 to 1080, 1280 to 720, 854 to 480, 640 to 360, 426 to 240)
 
     /** Card ids for anilist titles are sometimes the AniList id plus this offset. */
     private const val ANILIST_ID_OFFSET = 1_000_000L
@@ -81,6 +83,13 @@ object AniPmParser {
         val label = if (audio == "dub") "Dub" else "Sub"
         return if (audio == requested) label else "$label (no ${if (requested == "dub") "dub" else "sub"})"
     }
+
+    /** The best variant of a master (`1920x800` is 1080p: cinema crops keep the width), or null when it names none. */
+    fun masterQuality(playlist: String): Int? = resolution.findAll(playlist).mapNotNull { match ->
+        val width = match.groupValues[1].toIntOrNull() ?: return@mapNotNull null
+        val height = match.groupValues[2].toIntOrNull() ?: return@mapNotNull null
+        heights.firstOrNull { (w, h) -> width >= w * 9 / 10 || height >= h * 9 / 10 }?.second ?: 144
+    }.maxOrNull()
 
     fun decode(token: String): String = URLDecoder.decode(token, "UTF-8")
 }

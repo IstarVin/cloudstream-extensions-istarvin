@@ -3,7 +3,9 @@ package com.nropvox
 import com.fasterxml.jackson.databind.DeserializationFeature
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
+import java.net.URI
 import java.text.SimpleDateFormat
+import java.util.Base64
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -55,7 +57,15 @@ object SportsBiteParser {
         if (!json.trimStart().startsWith("{")) null
         else runCatching { mapper.readValue<SbData>(json) }.getOrNull()?.takeIf { it.slug.isNotBlank() || it.streams.isNotEmpty() }
 
-    fun playUrl(embedBase: String, streamId: String): String = "$embedBase/selfhost/play/$streamId"
+    fun embedUrl(embedBase: String, streamId: String): String = "$embedBase/selfhost/e/$streamId?raw=1"
+
+    private val SOURCE = Regex("""var source = window\.atob\("([^"]+)"\)""")
+
+    /** The master playlist named by the player page's base64 `source` (`/k/<token>`), resolved against [embedUrl]; null when absent. */
+    fun sourceUrl(page: String, embedUrl: String): String? {
+        val encoded = SOURCE.find(page)?.groupValues?.get(1) ?: return null
+        return runCatching { URI(embedUrl).resolve(String(Base64.getDecoder().decode(encoded), Charsets.UTF_8)).toString() }.getOrNull()
+    }
 
     /** Square team or league logo for the card: home, then the tournament, then away. */
     fun poster(event: SbEvent): String? =
@@ -102,10 +112,10 @@ object SportsBiteParser {
     fun height(master: String): Int =
         Regex("""RESOLUTION=\d+x(\d+)""").findAll(master).mapNotNull { it.groupValues[1].toIntOrNull() }.maxOrNull() ?: 0
 
-    /** The media playlist URL named by a master (relative or absolute), resolved against [playUrl]; null when it has no variant. */
-    fun variantUrl(master: String, playUrl: String): String? {
+    /** The media playlist URL named by a master (relative or absolute), resolved against [masterUrl]; null when it has no variant. */
+    fun variantUrl(master: String, masterUrl: String): String? {
         val line = master.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() && !it.startsWith("#") } ?: return null
-        return runCatching { java.net.URI(playUrl).resolve(line).toString() }.getOrNull()
+        return runCatching { URI(masterUrl).resolve(line).toString() }.getOrNull()
     }
 
     /** Length of a live media playlist's window in seconds and its target duration; zeros when it is not a playlist. */

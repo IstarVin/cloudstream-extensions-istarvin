@@ -32,6 +32,7 @@ import com.lagradost.cloudstream3.utils.M3u8Helper.Companion.generateM3u8
 import com.lagradost.cloudstream3.utils.Qualities
 import com.lagradost.cloudstream3.utils.loadExtractor
 import com.lagradost.cloudstream3.utils.newExtractorLink
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -44,8 +45,8 @@ import java.util.Collections
 /**
  * animotvslash.org is a WordPress site on the AnimeStream theme: no JSON catalog API, so catalogs, search,
  * details and episodes are parsed from HTML. Every episode page carries all servers as base64 `<option>`s
- * (`Sub - ...`, `SoftSub - ...`, `Dub - ...`). The first-party ones (ANIMO-P/H/M/D) hold plain HLS/MP4 URLs
- * on open CDNs, so they play without any extractor; the rest are third-party embeds handed to `loadExtractor`.
+ * (`Sub - ...`, `SoftSub - ...`, `Dub - ...`). The first-party ones (ANIMO-P/H/M/D) name plain HLS/MP4 URLs
+ * in the player URL, its page or its JSON, so they play without any extractor; the rest are third-party embeds handed to `loadExtractor`.
  * Sub/Dub is therefore chosen per link, not per episode list.
  */
 class AnimoTvSlash : MainAPI() {
@@ -163,29 +164,51 @@ class AnimoTvSlash : MainAPI() {
         val subtitles = Collections.synchronizedSet(HashSet<String>())
         var found = false
 
-        for (option in options) {
+        // Newer player URLs carry only an id, so their media has to be fetched; emitting stays in page order.
+        val playerData = coroutineScope { options.map { async { fetchPlayerData(it.src) } }.awaitAll() }
+        options.zip(playerData).forEach { (option, fetched) ->
             val label = "$name ${option.lang} ${option.server}"
             val payload = AnimoTvSlashParser.playerPayload(option.src)
             when {
+                AnimoTvSlashParser.isPlayerPage(option.src) ->
+                    AnimoTvSlashParser.playerMedia(fetched.orEmpty()).forEach { media ->
+                        val emittedMedia = if (".m3u8" in media.url) {
+                            emitHls(label, media.url, emitted, callback)
+                        } else {
+                            val height = AnimoTvSlashParser.qualityHeight(media.label) ?: AnimoTvSlashParser.mp4Height(media.url)
+                            emitMp4(label, media.url, height, emitted, callback)
+                        }
+                        if (emittedMedia) found = true
+                    }
                 "player.animotv.ru" in option.src -> {
-                    val p = payload?.let { tryParseJson<AnimoPayload>(it) } ?: continue
+                    val p = (fetched ?: payload)?.let { tryParseJson<AnimoPayload>(it) } ?: return@forEach
                     p.master?.let { if (emitHls(label, it, emitted, callback)) found = true }
-                    p.alt.orEmpty().filter { it.endsWith(".mp4", true) }.forEach { mp4 ->
-                        if (emitMp4("$label MP4", mp4, AnimoTvSlashParser.mp4Height(mp4), emitted, callback)) found = true
+                    p.alt.orEmpty().forEach { alt ->
+                        if (alt.endsWith(".mp4", true)) {
+                            if (emitMp4("$label MP4", alt, AnimoTvSlashParser.mp4Height(alt), emitted, callback)) found = true
+                        } else if (fetched != null) {
+                            // The `/v/<id>.json` shape lists a second HLS server here.
+                            if (emitHls("$label 2", alt, emitted, callback)) found = true
+                        }
                     }
                     p.subs.orEmpty().forEach { s ->
                         val url = s.url ?: return@forEach
-                        if (subtitles.add(url)) subtitleCallback(newSubtitleFile(s.label ?: s.lang ?: "Subtitles", url))
+                        if (subtitles.add(url)) {
+                            val referer = AnimoTvSlashParser.mediaReferer(url)
+                            subtitleCallback(newSubtitleFile(s.label ?: s.lang ?: "Subtitles", url) {
+                                if (referer.isNotEmpty()) headers = mapOf("Referer" to referer)
+                            })
+                        }
                     }
                 }
                 "/vidstack-player/" in option.src -> {
-                    val p = payload?.let { tryParseJson<WrapperPayload>(it) } ?: continue
+                    val p = payload?.let { tryParseJson<WrapperPayload>(it) } ?: return@forEach
                     listOf(p.url480 to 480, p.url720 to 720, p.url1080 to 1080).forEach { (url, height) ->
                         if (!url.isNullOrBlank() && emitMp4(label, url, height, emitted, callback)) found = true
                     }
                 }
                 "-player/" in option.src -> {
-                    val url = payload?.let { tryParseJson<WrapperPayload>(it) }?.url?.ifBlank { null } ?: continue
+                    val url = payload?.let { tryParseJson<WrapperPayload>(it) }?.url?.ifBlank { null } ?: return@forEach
                     if (emitHls(label, url, emitted, callback)) found = true
                 }
             }
@@ -243,16 +266,41 @@ class AnimoTvSlash : MainAPI() {
     private fun AnimoTvSlashParser.ServerOption.isHandledElsewhere(): Boolean =
         UNSUPPORTED_HOSTS.any { it in src }
 
-    /** Splits an HLS master into one link per rendition; a master that can't be read is offered as-is. */
+    /** The player page or `/v/<id>.json` behind a newer player URL; null for every other server or on failure. */
+    private suspend fun fetchPlayerData(src: String): String? {
+        val json = AnimoTvSlashParser.playerJsonUrl(src)
+        val url = json ?: src.takeIf { AnimoTvSlashParser.isPlayerPage(it) } ?: return null
+        return withTimeoutOrNull(PLAYER_TIMEOUT_MS) {
+            try {
+                // The player pages answer 403 without the site as Referer.
+                val res = app.get(url, headers = browserHeaders, referer = if (json != null) src else "$mainUrl/")
+                if (res.code == 200) res.text else null.also { Log.w(name, "Player $url: HTTP ${res.code}") }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(name, "Player $url: $e")
+                null
+            }
+        }
+    }
+
+    /**
+     * Splits an HLS master into one link per rendition; a master that can't be read is offered as-is. So is
+     * ia.animotvslash.ru's, whose segments pose as images and scripts, which [generateM3u8] rejects.
+     */
     private suspend fun emitHls(label: String, url: String, emitted: MutableSet<String>, callback: (ExtractorLink) -> Unit): Boolean {
         if (!emitted.add(url)) return false
-        val links = runCatching { generateM3u8(source = label, streamUrl = url, referer = mediaReferer(url)) }
-            .onFailure { Log.w(name, "HLS $url: $it") }
-            .getOrNull().orEmpty()
+        val mediaReferer = AnimoTvSlashParser.mediaReferer(url)
+        val links = if ("ia.animotvslash.ru" in url) emptyList() else {
+            runCatching { generateM3u8(source = label, streamUrl = url, referer = mediaReferer) }
+                .onFailure { Log.w(name, "HLS $url: $it") }
+                .getOrNull().orEmpty()
+        }
         if (links.isEmpty()) {
+            val best = AnimoStreamSource.masterQuality(url, mediaReferer)
             callback(newExtractorLink(name, label, url, ExtractorLinkType.M3U8) {
-                quality = Qualities.Unknown.value
-                referer = mediaReferer(url)
+                quality = best ?: Qualities.Unknown.value
+                referer = mediaReferer
             })
         } else {
             links.forEach(callback)
@@ -264,13 +312,10 @@ class AnimoTvSlash : MainAPI() {
         if (!emitted.add(url)) return false
         callback(newExtractorLink(name, label, url, ExtractorLinkType.VIDEO) {
             quality = height ?: Qualities.Unknown.value
-            referer = mediaReferer(url)
+            referer = AnimoTvSlashParser.mediaReferer(url)
         })
         return true
     }
-
-    /** cdn.videas.fr answers 403 to `Referer: animotvslash.org` but plays for its own player's origin or no referer. */
-    private fun mediaReferer(url: String): String = if ("videas.fr" in url) PLAYER_REFERER else ""
 
     private fun Document.toSearchResponses(): List<SearchResponse> =
         select("article.bs").mapNotNull { it.toSearchResponse() }
@@ -299,7 +344,7 @@ class AnimoTvSlash : MainAPI() {
     companion object {
         private const val EMBED_TIMEOUT_MS = 20_000L
         private const val STREAM_TIMEOUT_MS = 25_000L
-        private const val PLAYER_REFERER = "https://player.animotv.ru/"
+        private const val PLAYER_TIMEOUT_MS = 10_000L
         private val UNSUPPORTED_HOSTS = listOf("animotvslash.ru/watch", "tryembed.us.cc", "vidnest.fun", "megaplay.buzz")
     }
 }

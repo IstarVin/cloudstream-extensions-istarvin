@@ -16,7 +16,7 @@ object ReanimeParser {
     private val streamInf = Regex("""RESOLUTION=\d+x(\d+)""")
     private val uriAttr = Regex("""URI="([^"]*)"""")
 
-    /** `https://reanime.to/anime/naruto-bjfend` or `/watch/naruto-bjfend?ep=3` to the title slug. */
+    /** `https://reanime.cz/anime/naruto-bjfend` or `/watch/naruto-bjfend?ep=3` (or the old reanime.to) to the title slug. */
     fun slugOf(url: String): String? {
         val path = url.substringAfter("://").substringAfter('/', "").let { "/$it" }
         return animeSlug.find(path)?.groupValues?.get(1)
@@ -39,6 +39,13 @@ object ReanimeParser {
     /** `/api/flix/{anilist}/{ep}`; the site passes `mal` always and falls back to id 0 when AniList is unknown. */
     fun flixPath(anilistId: Int, malId: Int, episode: Int): String =
         "/api/flix/$anilistId/$episode" + if (malId > 0) "?mal=$malId" else ""
+
+    /**
+     * The embeds to play for one audio. Sub and dub share an embed, told apart by the audio rendition, so a server
+     * without a `dub` entry (H-SUB) has only Japanese audio and must not be offered as dubbed.
+     */
+    fun embedsFor(servers: List<RaFlixServer>, dub: Boolean): List<RaFlixServer> =
+        servers.filter { !dub || it.dataType == "dub" }.distinctBy { it.serverName to it.dataLink }
 
     /** The English title when there is one; the API leaves it as an empty string rather than null. */
     fun pickTitle(english: String?, romaji: String?, native: String?): String? =

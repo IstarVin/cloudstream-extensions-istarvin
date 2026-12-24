@@ -20,9 +20,10 @@ object NTVStreamParser {
     private const val LIVE_BEFORE_MS = 15 * 60_000L
     private const val LIVE_AFTER_MS = 4 * 3_600_000L
 
-    /** Sources on these hosts can be resolved without a browser; see `ntv.st-api.md` §6.3. */
+    /** Sources on the first two resolve without a browser (see `ntv.st-api.md` §6.3); streamer.st (Raptor) needs a WebView. */
     private const val CDNLIVE_HOST = "cdnlivetv.tv"
     private const val HESGOAL_HOST = "hesgoal.team"
+    const val STREAMER_HOST = "streamer.st"
 
     fun matches(json: String): NtvMatchList? =
         runCatching { mapper.readValue<NtvMatchList>(json) }.getOrNull()?.takeIf { it.success }
@@ -34,12 +35,46 @@ object NTVStreamParser {
 
     /** Whether [resolveEmbed] has a recipe for this embed page. */
     fun isSupported(url: String): Boolean = when (hostOf(url)) {
-        CDNLIVE_HOST, HESGOAL_HOST -> true
+        CDNLIVE_HOST, HESGOAL_HOST, STREAMER_HOST -> true
         else -> false
     }
 
     fun playable(match: NtvMatch): List<NtvSource> =
         match.sources.filter { !it.url.isNullOrBlank() && isSupported(it.url) }
+
+    /** Label of a match source; Raptor sources carry no channel name, only a `_540p` suffix on the smaller feed. */
+    fun linkName(source: NtvSource, index: Int): String =
+        source.channelName?.ifBlank { null } ?: if (hostOf(source.url.orEmpty()) == STREAMER_HOST) {
+            "Raptor ${index + 1}" + if (is540p(source.url.orEmpty())) " 540p" else ""
+        } else source.source.orEmpty()
+
+    private fun is540p(url: String) = url.substringBefore('?').trimEnd('/').endsWith("_540p")
+
+    /** Quality of a link: by feed for Raptor (its master advertises 1080p), else by [quality] of the label. */
+    fun quality(link: NtvLink): Int = when {
+        hostOf(link.url) != STREAMER_HOST -> quality(link.name)
+        is540p(link.url) -> 540
+        else -> 1080
+    }
+
+    /** `indianservers.st/secure/<token>/.../index.m3u8`, the playlist the streamer.st player requests. */
+    private val playlistRegex = Regex("""indianservers\.st/secure/[^?#\s]*\.m3u8""")
+
+    fun isPlaylistUrl(url: String): Boolean = playlistRegex.containsMatchIn(url)
+
+    /** Whether a response body is an HLS playlist. */
+    fun isPlaylist(body: String): Boolean = body.trimStart().startsWith("#EXTM3U")
+
+    /** Ad and tracker hosts the embed page pulls in; requests to them are not needed for the player. */
+    private val adHosts = listOf(
+        "adexchangeclear.com", "usrpubtrk.com", "aclib", "popads", "popcash", "propellerads", "exoclick", "juicyads",
+        "histats.com", "googletagmanager.com", "google-analytics.com", "doubleclick.net", "mumbai.television.st",
+    )
+
+    fun isAdUrl(url: String): Boolean {
+        val host = hostOf(url)?.lowercase() ?: return false
+        return adHosts.any { host.contains(it) }
+    }
 
     /** Channels on a supported server; dlhd (Phoenix) and scorpion ones have no resolvable embed. */
     fun isSupported(channel: NtvChannel): Boolean =

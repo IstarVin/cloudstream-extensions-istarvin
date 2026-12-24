@@ -114,4 +114,15 @@ class AniPmParserTest {
         assertEquals("Sub (no dub)", AniPmParser.linkLabel("dub", "sub"))
         assertEquals("Sub", AniPmParser.linkLabel("sub", null))
     }
+
+    @Test fun masterQualityIsItsBestVariant() {
+        val master = """#EXTM3U
+#EXT-X-STREAM-INF:BANDWIDTH=965588,RESOLUTION=640x360,CODECS="avc1.64001e,mp4a.40.2",SUBTITLES="s1"
+#EXT-X-STREAM-INF:BANDWIDTH=4694977,RESOLUTION=1920x1080,SUBTITLES="s1",CODECS="avc1.640032,mp4a.40.2"
+#EXT-X-STREAM-INF:BANDWIDTH=2580038,RESOLUTION=1280x720,CODECS="avc1.64001f,mp4a.40.2",SUBTITLES="s1"
+"""
+        assertEquals(1080, AniPmParser.masterQuality(master))
+        assertEquals(1080, AniPmParser.masterQuality("#EXT-X-STREAM-INF:RESOLUTION=1920x800"))
+        assertNull(AniPmParser.masterQuality("#EXTM3U\n#EXTINF:5,\nseg.ts"))
+    }
 }

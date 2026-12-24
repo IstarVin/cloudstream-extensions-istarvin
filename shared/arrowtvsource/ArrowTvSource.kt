@@ -2,7 +2,6 @@ package com.nropvox
 
 import com.lagradost.api.Log
 import com.lagradost.cloudstream3.SubtitleFile
-import com.lagradost.cloudstream3.USER_AGENT
 import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.newSubtitleFile
 import com.lagradost.cloudstream3.runAllAsync
@@ -21,8 +20,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * name labels the links and log lines. The player's other two backends (Anne, Scarlet) answer nothing and are left out.
  */
 object ArrowTvSource {
-    // The backends refuse the okhttp default User-Agent (yenime, flikhub), so a browser one goes with every request.
-    private val playerHeaders get() = mapOf("Referer" to ArrowTvParser.PLAYER_REFERER, "User-Agent" to USER_AGENT)
+    // The backends (yenime, flikhub) refuse the okhttp default User-Agent and some desktop Chrome ones, which the app's
+    // USER_AGENT can be, so an Android Chrome one goes with every request.
+    private const val ANDROID_CHROME =
+        "Mozilla/5.0 (Linux; Android 13; Pixel 5 Build/TQ3A.230901.001) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+    private val playerHeaders get() = mapOf("Referer" to ArrowTvParser.PLAYER_REFERER, "User-Agent" to ANDROID_CHROME)
 
     suspend fun load(
         link: ArrowTvLink,

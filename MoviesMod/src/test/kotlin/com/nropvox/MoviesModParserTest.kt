@@ -22,6 +22,13 @@ class MoviesModParserTest {
         assertFalse(MoviesModParser.isSeries("Download Runner (2026) Dual Audio (English-Hindi) WEB-DL"))
     }
 
+    @Test fun bookmarksFromOldDomainsMoveToTheCurrentOne() {
+        assertEquals(
+            "https://moviesmod.ceo/download-lupin-season-1-3-hindi-480p-720p-1080p/",
+            MoviesModParser.onSite("https://moviesmod.free/download-lupin-season-1-3-hindi-480p-720p-1080p/", "https://moviesmod.ceo")
+        )
+    }
+
     @Test fun cardsAndPaging() {
         val doc = MoviesModParser.body(
             """<article id="post-28630" class="latestPost excerpt">

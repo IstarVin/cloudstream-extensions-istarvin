@@ -161,7 +161,7 @@ class PPVstParserTest {
     }
 
     @Test fun qualityFromLabel() {
-        assertEquals(720, PPVstParser.quality("HD | ABC"))
+        assertEquals(1080, PPVstParser.quality("HD | ABC"))
         assertEquals(540, PPVstParser.quality("SD | SkyCast"))
         assertEquals(0, PPVstParser.quality("Feed 1"))
     }

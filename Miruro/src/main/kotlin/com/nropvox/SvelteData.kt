@@ -1,11 +1,11 @@
 package com.nropvox
 
 import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.databind.node.JsonNodeFactory
 import com.fasterxml.jackson.databind.node.NullNode
 import com.fasterxml.jackson.databind.node.ObjectNode
 import com.fasterxml.jackson.databind.node.TextNode
-import com.lagradost.cloudstream3.mapper
 
 /**
  * Decoder for SvelteKit `__data.json` page loaders.
@@ -22,6 +22,9 @@ object SvelteData {
 
     private const val PROMISE = "__promise__"
     private val nodes = JsonNodeFactory.instance
+
+    // Not Cloudstream's mapper, which the unit tests don't have.
+    private val mapper = ObjectMapper()
 
     fun parse(body: String): Result {
         var page: JsonNode = NullNode.instance

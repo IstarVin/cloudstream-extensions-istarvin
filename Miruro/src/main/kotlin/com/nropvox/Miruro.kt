@@ -47,6 +47,7 @@ import com.lagradost.cloudstream3.utils.Qualities
 import com.lagradost.cloudstream3.utils.getQualityFromName
 import com.lagradost.cloudstream3.utils.loadExtractor
 import com.lagradost.cloudstream3.utils.newExtractorLink
+import kotlinx.coroutines.CancellationException
 import java.net.URI
 import java.net.URLEncoder
 import java.text.SimpleDateFormat
@@ -56,11 +57,12 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Miruro is a SvelteKit app. Catalogue, search and details come from its page loaders
- * (`{route}/__data.json`, see [SvelteData]); streams come from the JSON `/api/sources` endpoint.
+ * (`{route}/__data.json`, see [SvelteData]); streams come from the JSON `/api/sources` endpoint, or from the watch
+ * page's loader when that is refused.
  * Requests need a browser user agent and must not carry query params a route doesn't read (400 otherwise).
  */
 class Miruro : MainAPI() {
-    override var mainUrl = "https://barelystarted.miruro.tv"
+    override var mainUrl = "https://miruro.cx"
     override var name = "Miruro"
     override val hasMainPage = true
     override var lang = "en"
@@ -82,7 +84,7 @@ class Miruro : MainAPI() {
     private var proxy: Proxy? = null
 
     override val mainPage = mainPageOf(
-        "latest/raw" to "Latest Episodes",
+        "latest/sub" to "Latest Episodes",
         "latest/dub" to "Latest Dubbed Episodes",
         "trending" to "Trending This Season",
         "search?status=RELEASING" to "Currently Airing",
@@ -95,9 +97,9 @@ class Miruro : MainAPI() {
         val data = request.data
         val (items, hasNext) = when {
             data.startsWith("latest/") -> {
-                val rails = if (page > 1) null else fetchPage<Home>("/")?.rails
-                val rail = if (data.endsWith("dub")) rails?.dub else rails?.raw
-                rail?.latest.orEmpty().mapNotNull { it.toSearchResponse() } to false
+                val home = if (page > 1) null else fetchPage<JsonNode>("/")
+                val rail = home?.let { MiruroParser.latest(it, data.endsWith("dub")) }
+                rail.orEmpty().mapNotNull { it.toSearchResponse() } to false
             }
             // The current season fits on one page.
             data == "trending" -> {
@@ -165,16 +167,24 @@ class Miruro : MainAPI() {
         val detail = page.detail ?: throw ErrorLoadingException("Could not load $id")
         val title = detail.title?.preferred() ?: return null
 
-        val metadata = page.episodes.orEmpty().associateBy { it.episodeNumber }
+        // Only the watch page lists episodes; without it they are still numbered from the counts.
+        val metadata = try {
+            fetchPage<JsonNode>("/watch/$id/${page.currentSlug ?: slug}", "ep=1")?.let { MiruroParser.episodes(it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(name, "Episodes of $id: $e")
+            null
+        }.orEmpty()
         fun episodes(count: Int, dub: Boolean) = (1..count).map { number ->
             val info = metadata[number]
             newEpisode(LinkData(id, number, dub).toJson()) {
                 episode = number
                 name = info?.title
-                description = info?.synopsis
-                posterUrl = info?.thumbnailUrl
-                runTime = info?.durationSeconds?.div(60)
-                addDate(info?.airedOn)
+                description = info?.description
+                posterUrl = info?.image
+                runTime = info?.duration?.div(60)
+                addDate(info?.airDate)
             }
         }
         // "raw" can run ahead of "sub" on airing shows; both play from the subbed tracks.
@@ -241,9 +251,7 @@ class Miruro : MainAPI() {
     ): Boolean {
         val link = parseJson<LinkData>(data)
         // Stream URLs are tokenised and short-lived, so they are always fetched fresh.
-        val sources = tryParseJson<Sources>(
-            app.get("$mainUrl/api/sources?id=${link.id}&n=${link.episode}", headers = browserHeaders).text
-        ) ?: return false
+        val sources = fetchSources(link) ?: return false
 
         // Soft subs first: same video as the hard-sub track, but with selectable subtitles.
         val tracks = if (link.dub) listOf("dub") else listOf("ssub", "sub")
@@ -336,6 +344,26 @@ class Miruro : MainAPI() {
             }
         }
         return found
+    }
+
+    /** `/api/sources`, else the same data from the watch page, which the site itself loads and is blocked less. */
+    private suspend fun fetchSources(link: LinkData): Sources? {
+        try {
+            val api = app.get("$mainUrl/api/sources?id=${link.id}&n=${link.episode}", headers = browserHeaders)
+            if (api.isSuccessful) tryParseJson<Sources>(api.text)?.let { return it }
+            Log.w(name, "/api/sources answered ${api.code} for ${link.id} ep ${link.episode}; reading the watch page")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(name, "/api/sources for ${link.id} ep ${link.episode}: $e")
+        }
+        // Any slug works here too, and the redirect keeps the episode.
+        val page = fetchPage<JsonNode>("/watch/${link.id}/x", "ep=${link.episode}") ?: return null
+        val data = MiruroParser.sources(page, link.episode) ?: run {
+            Log.w(name, "Watch page has no sources for ${link.id} ep ${link.episode}")
+            return null
+        }
+        return mapper.treeToValue(data, Sources::class.java)
     }
 
     /** Proxy hosts and key are build-time env in the HTML shell; read them so a redeploy doesn't break playback. */
@@ -431,14 +459,6 @@ class Miruro : MainAPI() {
 
     data class LinkData(val id: String, val episode: Int, val dub: Boolean)
 
-    data class Title(val romaji: String? = null, val english: String? = null, val native: String? = null) {
-        fun preferred() = english ?: romaji ?: native
-    }
-
-    data class EpisodeCounts(val raw: Int? = null, val sub: Int? = null, val dub: Int? = null) {
-        fun subbed() = maxOf(raw ?: 0, sub ?: 0)
-    }
-
     data class Anime(
         val id: String? = null,
         val title: Title? = null,
@@ -448,22 +468,6 @@ class Miruro : MainAPI() {
         @JsonProperty("average_score") val averageScore: Int? = null,
         @JsonProperty("episode_counts") val episodeCounts: EpisodeCounts? = null,
     )
-
-    /** "Latest episode" rail entries use camelCase, unlike search items. */
-    data class RailItem(
-        val animeId: String? = null,
-        val title: Title? = null,
-        val format: String? = null,
-        val coverUrl: String? = null,
-        val seasonYear: Int? = null,
-        val episodeCounts: EpisodeCounts? = null,
-    )
-
-    data class Rail(val latest: List<RailItem>? = null)
-
-    data class Rails(val raw: Rail? = null, val dub: Rail? = null)
-
-    data class Home(val rails: Rails? = null)
 
     data class Trending(val items: List<Anime>? = null)
 
@@ -522,21 +526,12 @@ class Miruro : MainAPI() {
 
     data class RelatedAnime(val anime: Anime? = null)
 
-    data class EpisodeInfo(
-        @JsonProperty("episode_number") val episodeNumber: Int? = null,
-        val title: String? = null,
-        val synopsis: String? = null,
-        @JsonProperty("thumbnail_url") val thumbnailUrl: String? = null,
-        @JsonProperty("aired_on") val airedOn: String? = null,
-        @JsonProperty("duration_seconds") val durationSeconds: Int? = null,
-    )
-
     data class InfoPage(
         val detail: Detail? = null,
         val characters: List<Character>? = null,
         val relations: List<RelatedAnime>? = null,
         val recommendations: List<RelatedAnime>? = null,
-        val episodes: List<EpisodeInfo>? = null,
+        val currentSlug: String? = null,
     )
 
     data class ProviderConfig(

@@ -10,6 +10,8 @@ import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.Qualities
 import com.lagradost.cloudstream3.utils.newExtractorLink
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 import java.net.URLEncoder
 
 /**
@@ -20,6 +22,7 @@ object AniPmSource {
     const val SITE = "https://ani.pm"
     private const val API = "$SITE/api"
     private const val EMBED_HOST = "https://embed.settlar.io"
+    private const val QUALITY_TIMEOUT_MS = 4_000L
 
     // Every ani.pm and settlar host, covers and segments included, answers 403 to non-browser user agents.
     private val browserHeaders = mapOf("User-Agent" to USER_AGENT)
@@ -54,10 +57,20 @@ object AniPmSource {
             return false
         }
 
-        // The master lists every resolution; the player offers them as qualities.
+        // The master lists every resolution; the player offers them as qualities. It is read only to rank the link.
+        val best = withTimeoutOrNull(QUALITY_TIMEOUT_MS) {
+            try {
+                AniPmParser.masterQuality(app.get(source, headers = browserHeaders).text)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(name, "Master of ${link.source}/${link.id} ep ${link.ep}: $e")
+                null
+            }
+        }
         callback(
             newExtractorLink(name, "$name ${AniPmParser.linkLabel(link.lang, channel)}", source, ExtractorLinkType.M3U8) {
-                quality = Qualities.Unknown.value
+                quality = best ?: Qualities.Unknown.value
                 headers = browserHeaders
             }
         )

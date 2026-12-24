@@ -1,4 +1,4 @@
-version = 3
+version = 4
 
 cloudstream {
     authors = listOf("NropVox")
@@ -15,7 +15,7 @@ cloudstream {
      **/
     status = 1 // will be 3 if unspecified
     tvTypes = listOf("Anime", "AnimeMovie", "OVA")
-    iconUrl = "https://www.google.com/s2/favicons?domain=miruro.tv&sz=%size%"
+    iconUrl = "https://www.google.com/s2/favicons?domain=miruro.cx&sz=%size%"
 
     isCrossPlatform = true
 }

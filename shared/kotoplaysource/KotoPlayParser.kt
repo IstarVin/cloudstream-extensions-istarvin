@@ -1,5 +1,6 @@
 package com.nropvox
 
+import org.jsoup.parser.Parser
 import java.net.URI
 import java.util.Base64
 import javax.crypto.Cipher
@@ -102,7 +103,8 @@ object KotoPlayParser {
 
     /** The episode's own title, or null when it is just `Episode 12` / `12`, which the app already shows. */
     fun episodeName(title: String?, number: String?): String? {
-        val trimmed = title?.trim().orEmpty()
+        // Titles arrive HTML-escaped (`Frieren&#39;s Past`).
+        val trimmed = Parser.unescapeEntities(title.orEmpty(), false).trim()
         if (trimmed.isEmpty()) return null
         val plain = plainEpisodeName.find(trimmed)?.groupValues?.get(1)
         return if (plain != null && plain == number) null else trimmed

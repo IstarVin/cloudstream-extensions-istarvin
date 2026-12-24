@@ -120,9 +120,12 @@ object PPVstParser {
             .distinct().joinToString(" · ")
     }
 
-    /** `HD | ABC` is 720, `SD | ABC` 540; anything else is unknown (0). */
+    /**
+     * `HD | ABC` is 1080, `SD | ABC` 540; anything else is unknown (0). Most HD masters advertise 1920x1080 (some only
+     * 1280x720), but the master is never read here: its token is bound to the player ([PPVstBrowser]).
+     */
     fun quality(label: String): Int = when (label.substringBefore('|').trim().uppercase()) {
-        "HD", "FHD" -> 720
+        "HD", "FHD" -> 1080
         "SD" -> 540
         else -> 0
     }

@@ -100,6 +100,20 @@ object FetcharrPayloadBuilder {
         url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true)
 
     /**
+     * An http(s) URL another app can fetch. Loopback ones are servers inside the Cloudstream process, gone once it
+     * stops.
+     */
+    fun isSendableUrl(url: String): Boolean {
+        if (!isHttpUrl(url)) return false
+        val authority = url.substringAfter("://").takeWhile { it !in "/?#" }.substringAfterLast('@')
+        val host = if (authority.startsWith('[')) authority.substring(1).substringBefore(']')
+        else authority.substringBefore(':').trimEnd('.')
+        return !(host.equals("localhost", ignoreCase = true) || host == "::1" || loopbackV4.matches(host))
+    }
+
+    private val loopbackV4 = Regex("""127(\.\d{1,3}){3}""")
+
+    /**
      * The headers Cloudstream's player sends for [link] (CS3IPlayer.createVideoSource): the link's own headers,
      * its referer unless a Referer header is already set, and [defaultUserAgent] unless a User-Agent is set.
      */
@@ -119,14 +133,14 @@ object FetcharrPayloadBuilder {
         ietfTag?.substringBefore('-')?.trim()?.lowercase()?.takeIf { it.length == 2 && it.all(Char::isLetter) }
 
     /**
-     * Subtitles that can travel with a video sent with [videoHeaders]: http(s) URLs whose own headers are all
+     * Subtitles that can travel with a video sent with [videoHeaders]: remote http(s) URLs whose own headers are all
      * present in that one shared header map (the payload has no per-subtitle headers). English only; subtitles with
      * an unknown language are dropped. Deduplicated by URL.
      */
     fun subtitles(subs: List<SubtitleInfo>, videoHeaders: Map<String, String>): List<FetcharrSubtitle> {
         val lowered = videoHeaders.mapKeys { it.key.lowercase() }
         return subs
-            .filter { it.isUrl && isHttpUrl(it.url) && iso6391(it.ietfTag) == "en" }
+            .filter { it.isUrl && isSendableUrl(it.url) && iso6391(it.ietfTag) == "en" }
             .filter { sub -> sub.headers.all { (k, v) -> lowered[k.lowercase()] == v } }
             .distinctBy { it.url }
             .map { FetcharrSubtitle(it.url, "en") }

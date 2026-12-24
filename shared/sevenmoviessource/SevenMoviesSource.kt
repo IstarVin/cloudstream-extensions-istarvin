@@ -2,7 +2,6 @@ package com.nropvox
 
 import com.lagradost.api.Log
 import com.lagradost.cloudstream3.SubtitleFile
-import com.lagradost.cloudstream3.USER_AGENT
 import com.lagradost.cloudstream3.amap
 import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.newSubtitleFile
@@ -16,13 +15,20 @@ import java.net.URLEncoder
 import java.util.Collections
 
 /**
- * 7movies.ac playback, keyed by TMDB id: a playback grant from the site, then the Vidrift player's boot and
+ * 7movies.la playback, keyed by TMDB id: a playback grant from the site, then the Vidrift player's boot and
  * per-provider source APIs. Shared by the SevenMovies and OmniStream plugins; [load]'s name labels the links.
  */
 internal object SevenMoviesSource {
-    const val SITE = "https://7movies.ac"
+    const val SITE = "https://7movies.la"
     private const val PLAYER = "https://embed.vidrift.net"
-    private val browserHeaders = mapOf("User-Agent" to USER_AGENT)
+    // The site and player answer 403 without these fetch headers, and the player's boot call also
+    // refuses the app's desktop USER_AGENT.
+    private val browserHeaders = mapOf(
+        "User-Agent" to "Mozilla/5.0 (Linux; Android 13; Pixel 5 Build/TQ3A.230901.001) AppleWebKit/537.36 " +
+            "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+        "Accept" to "*/*", "Accept-Language" to "en-US,en;q=0.9",
+        "Sec-Fetch-Site" to "same-origin", "Sec-Fetch-Mode" to "cors", "Sec-Fetch-Dest" to "empty"
+    )
 
     suspend fun load(
         link: SevenLink,
@@ -92,6 +98,9 @@ internal object SevenMoviesSource {
                     type = if (provider == "selfhost") meta.selfhostKind else "hls"), provider)
             }
         meta.orionStreams.orEmpty().forEach { emit(it, "Orion") }
+        meta.bigbangUrl?.takeIf { it.isNotBlank() }?.let {
+            emit(SevenStream(url = it, type = "hls", name = "BigBang"), "bigbang", Qualities.P1080.value)
+        }
         val providers = linkedSetOf("orion", "vela", "atlas", "titan", "lyra")
         // Anime flags are either false or an array of available sub/dub providers.
         meta.anime?.takeIf { it.isArray }?.forEach { providers.add(it.asText()) }

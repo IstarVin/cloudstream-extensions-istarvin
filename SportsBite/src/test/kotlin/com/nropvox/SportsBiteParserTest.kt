@@ -123,6 +123,17 @@ class SportsBiteParserTest {
         assertEquals(1080, SportsBiteParser.height(master))
         assertFalse(SportsBiteParser.isPlaylist("""{"error":"channel warming","status":"retry","retry_after":2}"""))
         assertEquals(0, SportsBiteParser.height("#EXTM3U\n#EXTINF:4,\nx.ts"))
-        assertEquals("https://embed.sportsbite.org/selfhost/play/s-1", SportsBiteParser.playUrl("https://embed.sportsbite.org", "s-1"))
+    }
+
+    @Test fun playerPageNamesTheMaster() {
+        val embed = SportsBiteParser.embedUrl("https://embed.sportsbite.org", "s-20b23cf8a3f83e86e198")
+        assertEquals("https://embed.sportsbite.org/selfhost/e/s-20b23cf8a3f83e86e198?raw=1", embed)
+        // line from the player page saved on 2026-12-24
+        val page = """  var source = window.atob("L2svc29fV3JmTlRnb1dSN3JVTDRVd1NWdnEyYjF5a2JkZzd2bkhnZnRmaE92aWEwZzR0Rk1z");"""
+        assertEquals(
+            "https://embed.sportsbite.org/k/so_WrfNTgoWR7rUL4UwSVvq2b1ykbdg7vnHgftfhOvia0g4tFMs",
+            SportsBiteParser.sourceUrl(page, embed)
+        )
+        assertNull(SportsBiteParser.sourceUrl("<html>410 Gone</html>", embed))
     }
 }

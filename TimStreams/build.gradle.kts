@@ -1,11 +1,11 @@
-version = 1
+version = 2
 
 cloudstream {
     authors = listOf("NropVox")
     language = "en"
     description =
         "Live sports events (soccer, NHL, NBA, NFL, MMA, motorsport…), 24/7 TV channels and replays from tim-streams.com. " +
-        "Live links open the site's player in a hidden WebView to find the stream (a few seconds), then play through a local unwrap proxy because the site hides its HLS segments inside PNG images."
+        "Live links open the site's player in a hidden WebView to find the stream (a few seconds), then play directly, or through a local unwrap proxy where the site hides its HLS segments inside PNG images."
 
     /**
      * Status int as the following:

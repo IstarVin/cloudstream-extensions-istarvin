@@ -1,0 +1,68 @@
+{
+ "mediaType": "tv",
+ "page": 1,
+ "region": "all",
+ "results": [
+  {
+   "backdrop": "https://image.tmdb.org/t/p/w1280/sBozS6tNw3g3yLXv7xQVKQjza2Z.jpg",
+   "detailUrl": "/drama/tantara",
+   "genreIds": [
+    18
+   ],
+   "genres": [
+    "Drama"
+   ],
+   "id": 256726,
+   "mediaType": "tv",
+   "originCountry": "KR",
+   "originalLanguage": "ko",
+   "originalTitle": "천천히 강렬하게",
+   "overview": "In years of crackdowns and fear, Korea's show world kept the lights on and the dream alive — fighting for a stage where grit could turn to glory.",
+   "popularity": 66.4,
+   "poster": "https://image.tmdb.org/t/p/w500/63basY5kmrmqYRsgV2K6WToZdnl.jpg",
+   "posterSm": "https://image.tmdb.org/t/p/w342/63basY5kmrmqYRsgV2K6WToZdnl.jpg",
+   "rating": 7.8,
+   "regionLabel": "K-Drama",
+   "releaseDate": "2026-12-11",
+   "slug": "tantara",
+   "title": "Tantara",
+   "voteCount": 20,
+   "watchUrl": "/watch/drama/tantara/season-1/episode-1",
+   "year": "2026"
+  },
+  {
+   "backdrop": "https://image.tmdb.org/t/p/w1280/2meX1nMdScFOoV4370rqHWKmXhY.jpg",
+   "detailUrl": "/drama/squid-game",
+   "genreIds": [
+    10759,
+    9648,
+    18
+   ],
+   "genres": [
+    "Action",
+    "Mystery",
+    "Drama"
+   ],
+   "id": 93405,
+   "mediaType": "tv",
+   "originCountry": "KR",
+   "originalLanguage": "ko",
+   "originalTitle": "오징어 게임",
+   "overview": "Hundreds of cash-strapped players accept a strange invitation to compete in children's games. Inside, a tempting prize awaits — with deadly high stakes.",
+   "popularity": 51.7,
+   "poster": "https://image.tmdb.org/t/p/w500/1QdXdRYfktUSONkl1oD5gc6Be0s.jpg",
+   "posterSm": "https://image.tmdb.org/t/p/w342/1QdXdRYfktUSONkl1oD5gc6Be0s.jpg",
+   "rating": 7.8,
+   "regionLabel": "K-Drama",
+   "releaseDate": "2021-09-17",
+   "slug": "squid-game",
+   "title": "Squid Game",
+   "voteCount": 18069,
+   "watchUrl": "/watch/drama/squid-game/season-1/episode-1",
+   "year": "2021"
+  }
+ ],
+ "scope": "global",
+ "totalPages": 20,
+ "totalResults": 910
+}

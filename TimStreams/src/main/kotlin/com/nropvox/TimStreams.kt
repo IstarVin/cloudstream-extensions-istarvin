@@ -36,8 +36,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * tim-streams.com is a React SPA over plain JSON (`/api/live-upcoming`, `/api/channels`, `/api/replays`). Events and
  * channels play from an embed whose player computes the signed playlist URL in WASM, so a hidden WebView loads the
- * embed and we take the playlist URL it requests; the segments are PNG images with MPEG-TS inside, unwrapped by
- * [TimStreamsLocalServer]. Replays are voe.sx embeds handed to the extractors.
+ * embed and we take the playlist URL it requests. Plain MPEG-TS streams are linked directly; where the segments are
+ * PNG images with MPEG-TS inside, [TimStreamsLocalServer] unwraps them. Replays are voe.sx embeds handed to the extractors.
  */
 class TimStreams : MainAPI() {
     override var mainUrl = "https://tim-streams.com"
@@ -193,8 +193,9 @@ class TimStreams : MainAPI() {
                         val playlist = withTimeoutOrNull(EMBED_BUDGET_MS) { browsers.withPermit { resolveEmbed(link.url) } }
                         if (playlist != null) {
                             val label = link.name.takeIf { it.isNotBlank() && !it.equals(name, ignoreCase = true) }
-                            callback(newExtractorLink(name, if (label == null) name else "$name $label", playlist.first, ExtractorLinkType.M3U8) {
-                                quality = playlist.second ?: DEFAULT_QUALITY
+                            callback(newExtractorLink(name, if (label == null) name else "$name $label", playlist.url, ExtractorLinkType.M3U8) {
+                                quality = playlist.height ?: DEFAULT_QUALITY
+                                headers = playlist.headers
                             })
                             found.set(true)
                         } else {
@@ -213,8 +214,11 @@ class TimStreams : MainAPI() {
         return found.get()
     }
 
-    /** (loopback playlist URL, height) of an embed page, or null when no playlist was found or it can't be read. */
-    private suspend fun resolveEmbed(embed: String): Pair<String, Int?>? {
+    private class Playlist(val url: String, val height: Int?, val headers: Map<String, String> = emptyMap())
+
+    /** The playlist to play for an embed page, or null when none was found or it can't be read. */
+    private suspend fun resolveEmbed(embed: String): Playlist? {
+        val origin = TimStreamsParser.originOf(embed) ?: return null
         val master = WebViewResolver(
             interceptUrl = TimStreamsParser.MASTER_SNIFF,
             userAgent = null,
@@ -223,15 +227,24 @@ class TimStreams : MainAPI() {
         ).resolveUsingWebView(embed).first?.url?.toString() ?: return null
         Log.i(name, "sniffed ${master.substringBefore("/secure/")}/secure/…/${master.substringAfterLast('/')}")
 
-        val text = withContext(Dispatchers.IO) { TimStreamsLocalServer.fetchText(master) } ?: return null
-        val variant = TimStreamsParser.bestVariant(text, master)
-        // A single-bitrate stream may name the media playlist directly.
-        val (media, height) = when {
-            variant != null -> variant.url to variant.height
-            text.contains("#EXTINF") -> master to null
-            else -> return null
+        return withContext(Dispatchers.IO) {
+            val text = TimStreamsLocalServer.fetchText(master, origin) ?: return@withContext null
+            val variant = TimStreamsParser.bestVariant(text, master)
+            // A single-bitrate stream may name the media playlist directly.
+            val (media, height) = when {
+                variant != null -> variant.url to variant.height
+                text.contains("#EXTINF") -> master to null
+                else -> return@withContext null
+            }
+            val mediaText = if (media == master) text else TimStreamsLocalServer.fetchText(media, origin)
+            val segment = mediaText?.let { TimStreamsParser.segmentUrls(it, media).lastOrNull() }
+            // An unreadable probe goes through the proxy, which handles both kinds of segment.
+            if (segment != null && TimStreamsLocalServer.isPlainTs(segment)) {
+                Playlist(master, height, mapOf("Origin" to origin, "User-Agent" to TimStreamsParser.BROWSER_USER_AGENT))
+            } else {
+                Playlist(TimStreamsLocalServer.playlistUrl(media, origin), height)
+            }
         }
-        return TimStreamsLocalServer.playlistUrl(media) to height
     }
 
     companion object {

@@ -1,4 +1,4 @@
-version = 3
+version = 4
 
 cloudstream {
     authors = listOf("NropVox")
@@ -13,7 +13,7 @@ cloudstream {
      * 2: Slow
      * 3: Beta only
      **/
-    status = 1 // will be 3 if unspecified
+    status = 0 // will be 3 if unspecified
     tvTypes = listOf("Movie", "TvSeries", "Anime", "AnimeMovie")
     iconUrl = "https://www.google.com/s2/favicons?domain=cno.to&sz=%size%"
 

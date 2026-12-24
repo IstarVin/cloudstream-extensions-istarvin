@@ -185,4 +185,20 @@ class FetcharrPayloadTest {
         assertTrue(FetcharrPayloadBuilder.isHttpUrl("HTTPS://x"))
         assertFalse(FetcharrPayloadBuilder.isHttpUrl("magnet:?xt=1"))
     }
+
+    @Test fun loopbackLinksAreNotSendable() {
+        // The shapes the plugins' in-app servers hand the player.
+        for (url in listOf(
+            "http://127.0.0.1:40213/kisskh/sub.srt?u=https%3A%2F%2Fsub.example%2Fa.txt1",
+            "http://localhost:8080/v.m3u8",
+            "http://[::1]:5000/v.mkv",
+            "http://user@LOCALHOST/v.mkv",
+            "magnet:?xt=1",
+        )) assertFalse(url, FetcharrPayloadBuilder.isSendableUrl(url))
+        assertTrue(FetcharrPayloadBuilder.isSendableUrl("https://cdn.example/v.mkv?from=http://127.0.0.1"))
+        assertTrue(FetcharrPayloadBuilder.isSendableUrl("https://127.example.com/v.mkv"))
+
+        val local = SubtitleInfo("http://127.0.0.1:40213/a.srt", emptyMap(), "en", true)
+        assertTrue(FetcharrPayloadBuilder.subtitles(listOf(local), emptyMap()).isEmpty())
+    }
 }

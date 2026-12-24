@@ -162,6 +162,7 @@ class KotoPlayParserTest {
         assertNull(KotoPlayParser.episodeName("  ", "3"))
         assertEquals("Homecoming", KotoPlayParser.episodeName("Homecoming", "1"))
         assertEquals("Episode 5", KotoPlayParser.episodeName("Episode 5", "4"))
+        assertEquals("The Hero's \"Party\" & Me", KotoPlayParser.episodeName("The Hero&#39;s &quot;Party&quot; &amp; Me", "2"))
     }
 
     @Test fun descriptionDropsCreditAndLineEndings() {

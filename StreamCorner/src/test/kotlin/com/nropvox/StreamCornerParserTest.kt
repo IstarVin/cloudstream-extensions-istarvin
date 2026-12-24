@@ -229,4 +229,14 @@ class StreamCornerParserTest {
         assertTrue(runCatching { StreamCornerParser.drmStream(json.replace("https://media.example/cenc.mpd", "file:///cenc.mpd")) }.isFailure)
         assertTrue(runCatching { StreamCornerParser.drmStream(json.replace("}]", "},{\"kid\":\"$kid\",\"key\":\"$key\"}]")) }.isFailure)
     }
+
+    @Test fun retiredMirrorsFallBackToTheDefault() {
+        val default = "https://cornerstream.tech"
+        assertEquals(default, StreamCornerParser.mirrorUrl("", default))
+        assertEquals(default, StreamCornerParser.mirrorUrl("https://streamcorner.st/", default))
+        assertEquals(default, StreamCornerParser.mirrorUrl("https://www.StreamCorner.fun", default))
+        assertEquals(default, StreamCornerParser.mirrorUrl("streamcorner.foo", default))
+        assertEquals("https://strmcrnr.top", StreamCornerParser.mirrorUrl(" https://strmcrnr.top/ ", default))
+        assertEquals("https://streamcorner.cloud", StreamCornerParser.mirrorUrl("https://streamcorner.cloud", default))
+    }
 }

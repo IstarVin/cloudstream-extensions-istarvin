@@ -1,12 +1,12 @@
-version = 5
+version = 6
 
 cloudstream {
     authors = listOf("NropVox")
     language = "en"
-    description = "K-, C-, J- and Thai dramas and Asian movies from k-drama.in (KatDrama), keyed by TMDB. HLS from the site's devcorp and KissKH servers with many subtitle languages, plus dood/mixdrop/streamtape mirrors."
+    description = "K-, C-, J- and Thai dramas and Asian movies from dramahq.tv (KatDrama, formerly k-drama.in), keyed by TMDB. HLS from the Castle and KissKH servers with many subtitle languages, for the titles the site already has streams for."
     status = 1
     tvTypes = listOf("AsianDrama", "Movie")
-    iconUrl = "https://www.google.com/s2/favicons?domain=k-drama.in&sz=%size%"
+    iconUrl = "https://www.google.com/s2/favicons?domain=dramahq.tv&sz=%size%"
 
     isCrossPlatform = true
 }
@@ -15,5 +15,5 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 }
 
-// The k-drama.in resolvers are shared with OmniStream.
+// The dramahq.tv stream reader is shared with OmniStream.
 android.sourceSets.getByName("main").kotlin.directories.add("../shared/katdramasource")

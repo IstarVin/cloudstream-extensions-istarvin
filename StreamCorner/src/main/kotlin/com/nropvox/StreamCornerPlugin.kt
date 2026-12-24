@@ -14,7 +14,7 @@ class StreamCornerPlugin : Plugin() {
          */
         const val SETTINGS_SCHEMA = """[
             {"file": "${StreamCorner.PREF_FILE}", "key": "${StreamCorner.MIRROR_KEY}", "type": "string", "label": "Mirror URL",
-             "help": "Use another StreamCorner mirror (the current ones are listed at ${StreamCorner.MIRRORS_PAGE}). Leave it empty to use the default. Refresh StreamCorner after changing it; no restart needed.",
+             "help": "Use another StreamCorner mirror (the current ones are listed at ${StreamCorner.MIRRORS_PAGE}). Leave it empty to use the default; retired domains (streamcorner.st, .foo, .fun) also fall back to it. Refresh StreamCorner after changing it; no restart needed.",
              "default": "${StreamCorner.DEFAULT_URL}"}
         ]"""
     }

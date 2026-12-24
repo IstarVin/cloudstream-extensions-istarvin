@@ -35,8 +35,6 @@ import com.lagradost.cloudstream3.utils.newExtractorLink
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.ConnectionPool
 import okhttp3.Request
@@ -205,7 +203,7 @@ class AnimeFlix : MainAPI() {
 
         // The R2 probe can take its full 5 s timeout, so the other mirrors resolve meanwhile.
         val (cloud, direct, instant) = coroutineScope {
-            val cloud = async { file.cloud?.takeIf { hostReachable(it) } }
+            val cloud = async { file.cloud?.takeIf { cloudServes(it) } }
             val direct = async { file.direct?.let { directLink(it) } }
             val instant = async { file.instant?.let { safely("instant ${file.name}") { hop(it).location?.let { AnimeFlixParser.instantTarget(it) } } } }
             Triple(cloud.await(), direct.await(), instant.await())
@@ -268,19 +266,20 @@ class AnimeFlix : MainAPI() {
     }
 
     /**
-     * Some ISPs block `*.r2.dev`: the connection hangs until the player times out a minute later. One probe per host
-     * decides whether its links are worth emitting; the answer is kept for a few minutes.
+     * Whether the R2 file at [url] answers. Some ISPs block `*.r2.dev`: the connection hangs until the player times out
+     * a minute later, so a host that doesn't answer is skipped for a few minutes. Any answer is about that file only.
      */
-    private suspend fun hostReachable(url: String): Boolean {
+    private suspend fun cloudServes(url: String): Boolean {
         val host = URI(url).host ?: return false
-        return probeLock.withLock {
-            probes[host]?.takeIf { System.currentTimeMillis() - it.second < PROBE_TTL_MS }?.let { return@withLock it.first }
-            val code = rangeStatus(url)
-            val ok = code != null && code in 200..299
-            if (!ok) Log.w(name, "$host unreachable (${code ?: "timeout"}); skipping its links")
-            probes[host] = ok to System.currentTimeMillis()
-            ok
+        if (silentHosts[host]?.let { System.currentTimeMillis() - it < PROBE_TTL_MS } == true) return false
+        val code = rangeStatus(url)
+        if (code == null) {
+            silentHosts[host] = System.currentTimeMillis()
+            Log.w(name, "$host unreachable (timeout); skipping its links")
+            return false
         }
+        if (code !in 200..299) Log.w(name, "$host answered $code for $url")
+        return code in 200..299
     }
 
     /**
@@ -312,8 +311,8 @@ class AnimeFlix : MainAPI() {
         null
     }
 
-    private val probes = ConcurrentHashMap<String, Pair<Boolean, Long>>()
-    private val probeLock = Mutex()
+    /** When each R2 host last failed to answer. */
+    private val silentHosts = ConcurrentHashMap<String, Long>()
 
     private companion object {
         const val PROBE_TTL_MS = 10 * 60 * 1000L

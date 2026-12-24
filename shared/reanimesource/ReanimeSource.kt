@@ -12,14 +12,14 @@ import com.lagradost.cloudstream3.utils.newExtractorLink
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * reanime.to's flixcloud player, keyed by AniList id: `/api/flix/{anilist}/{ep}` lists its embeds, whose page carries
+ * reanime.cz's flixcloud player, keyed by AniList id: `/api/flix/{anilist}/{ep}` lists its embeds, whose page carries
  * an encrypted master URL; the masked playlists are served unmasked over loopback by [ReanimeLocalServer]. Shared by
  * the Reanime and OmniStream plugins.
  */
 object ReanimeSource {
-    const val SITE = "https://reanime.to"
+    const val SITE = "https://reanime.cz"
 
-    /** Emits a link per server for each of [langs] (`sub`, `dub`); `dub` only when the site lists a dub server. */
+    /** Emits a link per server for each of [langs] (`sub`, `dub`); `dub` only from the servers listed as dubbed. */
     suspend fun load(
         anilistId: Int,
         malId: Int,
@@ -31,16 +31,13 @@ object ReanimeSource {
     ): Boolean {
         val flix = tryParseJson<RaFlix>(app.get(SITE + ReanimeParser.flixPath(anilistId, malId, episode)).text)
         val servers = flix?.servers.orEmpty().filter { !it.dataLink.isNullOrBlank() }
-        // Sub and dub share an embed; what differs per server is only where it is hosted.
-        val embeds = servers.distinctBy { it.serverName to it.dataLink }
-        if (embeds.isEmpty()) return false
-        val hasDub = servers.any { it.dataType == "dub" }
+        if (servers.isEmpty()) return false
 
         val found = AtomicBoolean(false)
         val subtitlesSent = AtomicBoolean(false)
-        langs.filter { it != "dub" || hasDub }.amap { lang ->
+        langs.amap { lang ->
             val dub = lang == "dub"
-            embeds.amap { server ->
+            ReanimeParser.embedsFor(servers, dub).amap { server ->
                 runCatching {
                     val embedUrl = server.dataLink!!
                     val html = app.get(embedUrl, referer = "$SITE/").text
@@ -48,7 +45,10 @@ object ReanimeSource {
                     // Sent before the token and playlist steps: a slow server or an early close of OmniStream's race
                     // must not lose them. Every server's embed lists the same tracks.
                     if (embed.subtitles.isNotEmpty() && subtitlesSent.compareAndSet(false, true)) {
-                        for (subtitle in embed.subtitles) subtitleCallback(newSubtitleFile(subtitle.language, subtitle.url))
+                        // The subtitle host answers 404 without the player's Referer.
+                        for (subtitle in embed.subtitles) subtitleCallback(newSubtitleFile(subtitle.language, subtitle.url) {
+                            headers = mapOf("Referer" to ReanimeParser.FLIX_REFERER)
+                        })
                     }
                     val tokenJson = app.get("https://flixcloud.cc/api/m3u8/${embed.token}", referer = embedUrl).text
                     val decoded = ReanimeParser.decodeEmbed(embed, tokenJson)

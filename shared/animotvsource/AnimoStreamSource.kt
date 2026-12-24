@@ -26,9 +26,10 @@ object AnimoStreamSource {
     const val REFERER = "https://animotvslash.ru/"
     private const val API = "https://animotvslash.ru/api/stream"
     private const val SERVER_TIMEOUT_MS = 25_000L
+    private const val QUALITY_TIMEOUT_MS = 4_000L
 
-    /** Providers that returned plain HLS/MP4 in recon; the others (kaa, xanime, mmani) failed. */
-    val SERVERS = listOf("koto", "animo-ss", "miku", "aniwaves", "beep")
+    /** Providers that returned plain HLS/MP4 in recon; the others (xanime, mmani) failed. `kaa` serves `sub` only. */
+    val SERVERS = listOf("koto", "animo-ss", "miku", "aniwaves", "beep", "kaa")
 
     private val browserHeaders = mapOf("User-Agent" to USER_AGENT)
     private val digits = Regex("""\d{3,4}""")
@@ -74,6 +75,8 @@ object AnimoStreamSource {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
+        // kaa answers `dub` with the sub master, whose default audio is Japanese (and often its only one).
+        if (server == "kaa" && lang == "dub") return false
         val url = "$API/sources/$server?anilistId=$anilistId&episode=$episode&lang=$lang"
         val res = app.get(url, headers = browserHeaders + mapOf("Referer" to REFERER)).text
         val source = tryParseJson<StreamSources>(res) ?: return false
@@ -109,11 +112,24 @@ object AnimoStreamSource {
     ): Boolean {
         if (!emitted.add(url)) return false
         // The master carries separate audio renditions, so it is handed to the player whole rather than split by resolution.
+        val best = height ?: if (type == ExtractorLinkType.M3U8) masterQuality(url, REFERER) else null
         callback(newExtractorLink(name, label, url, type) {
-            quality = height ?: Qualities.Unknown.value
+            quality = best ?: Qualities.Unknown.value
             referer = REFERER
         })
         return true
+    }
+
+    /** The best variant of the master at [url]; null, never a failure, when it can't be read quickly. */
+    suspend fun masterQuality(url: String, referer: String): Int? = withTimeoutOrNull(QUALITY_TIMEOUT_MS) {
+        try {
+            AnimoStreamParser.bestQuality(app.get(url, headers = browserHeaders, referer = referer.ifEmpty { null }).text)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AnimoStream", "Quality of $url: $e")
+            null
+        }
     }
 
     /** `720p` to 720. */

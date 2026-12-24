@@ -133,7 +133,16 @@ class TimStreamsParserTest {
         assertTrue(TimStreamsParser.isPlayerEmbed("https://ehgembxe.cfd/mpcx76jc-5929"))
         // The embed host rotates; the path shape still says "player page".
         assertTrue(TimStreamsParser.isPlayerEmbed("https://other-host.example/nhmzkzez-3028"))
+        assertTrue(TimStreamsParser.isPlayerEmbed("https://prodigyliquise.ddns.net/fn3pa1gb-93"))
         assertFalse(TimStreamsParser.isPlayerEmbed("https://voe.sx/e/r3vhzvpxehk6"))
+    }
+
+    @Test fun playlistOriginIsTheEmbedHost() {
+        assertEquals("https://prodigyliquise.ddns.net", TimStreamsParser.originOf("https://prodigyliquise.ddns.net/nhmzkzez-3028"))
+        assertNull(TimStreamsParser.originOf("relative/path"))
+        val target = "/m.m3u8?o=https%3A%2F%2Fa.example&u=https%3A%2F%2Fb.example%2Fx.m3u8"
+        assertEquals("https://a.example", TimStreamsParser.queryO(target))
+        assertEquals("https://b.example/x.m3u8", TimStreamsParser.queryU(target))
     }
 
     // ---- playlists ----------------------------------------------------------------------------------------------
@@ -158,6 +167,12 @@ class TimStreamsParserTest {
     @Test fun sniffPatternMatchesMasterAndVariant() {
         assertTrue(TimStreamsParser.MASTER_SNIFF.containsMatchIn(abcMasterUrl))
         assertTrue(TimStreamsParser.MASTER_SNIFF.containsMatchIn("https://tims-002.sytes.net/main/secure/aa/1/nhl-401892746.m3u8"))
+        // Sniffed on 2026-12-24: the playlists moved off sytes.net.
+        assertTrue(
+            TimStreamsParser.MASTER_SNIFF.containsMatchIn(
+                "https://ht56yh5rtt4ergv54trf.pages.dev/main/secure/88362f070ce09e5a8038209d145a78071b3a9b99592b131e803c1b067a7f6dea/1798105280/animalplanet-usa.m3u8"
+            )
+        )
         assertFalse(TimStreamsParser.MASTER_SNIFF.containsMatchIn("https://tims-001.sytes.net/p/0123456789abcdef"))
         assertFalse(TimStreamsParser.MASTER_SNIFF.containsMatchIn("https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"))
     }
@@ -207,6 +222,12 @@ class TimStreamsParserTest {
             val png = wrapAsPng(ts, width = 101, channels = channels)
             assertTrue(ts.contentEquals(TimStreamsSegment.unwrap(png)!!))
         }
+    }
+
+    @Test fun plainTsPassesThrough() {
+        val ts = ByteArray(188 * 3) { if (it % 188 == 0) 0x47 else 0 }
+        assertTrue(TimStreamsSegment.unwrap(ts) === ts)
+        assertNull(TimStreamsSegment.unwrap("GIF89a".toByteArray()))
     }
 
     @Test fun notASegmentIsRejected() {

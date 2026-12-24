@@ -86,21 +86,22 @@ class MoviesMod : MainAPI() {
     }
 
     override suspend fun load(url: String): LoadResponse? {
-        val doc = app.get(url, timeout = 30L).document
+        val page = MoviesModParser.onSite(url, mainUrl)
+        val doc = app.get(page, timeout = 30L).document
         val rawTitle = doc.selectFirst("h1.title, h1.single-title, h1")?.text()?.trim().orEmpty()
         val details = MoviesModParser.details(doc)
         val title = details.title ?: MoviesModParser.cleanTitle(rawTitle).ifBlank { rawTitle }
-        if (title.isBlank()) throw ErrorLoadingException("No title on $url")
+        if (title.isBlank()) throw ErrorLoadingException("No title on $page")
 
         val sources = MoviesModSource.sources(doc)
         val episodeLists = sources.filter { MoviesModParser.isEpisodeList(it.url) }
 
         val response: LoadResponse = if (episodeLists.isNotEmpty()) {
             val type = if (MoviesModParser.isAnime(doc)) TvType.Anime else TvType.TvSeries
-            newTvSeriesLoadResponse(title, url, type, episodes(episodeLists))
+            newTvSeriesLoadResponse(title, page, type, episodes(episodeLists))
         } else {
-            if (sources.isEmpty()) throw ErrorLoadingException("No download links on $url")
-            newMovieLoadResponse(title, url, TvType.Movie, MmLink(sources).toJson())
+            if (sources.isEmpty()) throw ErrorLoadingException("No download links on $page")
+            newMovieLoadResponse(title, page, TvType.Movie, MmLink(sources).toJson())
         }
         return response.apply {
             posterUrl = details.poster

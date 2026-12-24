@@ -80,7 +80,7 @@ open class Vidara : ExtractorApi() {
     )
 }
 
-class RubyVidHub : ExtractorApi() {
+open class RubyVidHub : ExtractorApi() {
     override val name = "RubyVidHub"
     override val mainUrl = "https://rubyvidhub.com"
     override val requiresReferer = false
@@ -96,12 +96,21 @@ class RubyVidHub : ExtractorApi() {
 
         emitPackedM3u8(
             source = name,
-            text = app.post("$mainUrl/dl", data = mapOf("file_code" to id, "op" to "embed")).text,
-            referer = mainUrl,
+            text = app.post("$HOST/dl", data = mapOf("file_code" to id, "op" to "embed")).text,
+            referer = HOST,
             keep = { true },
             callback = callback,
         )
     }
+
+    private companion object {
+        /** rubyvidhub.com redirects here, which would turn the POST into a GET and lose the file code. */
+        const val HOST = "https://nuvorel.top"
+    }
+}
+
+class Nuvorel : RubyVidHub() {
+    override val mainUrl = "https://nuvorel.top"
 }
 
 open class DoodStream : ExtractorApi() {
@@ -122,18 +131,19 @@ open class DoodStream : ExtractorApi() {
             embedUrl,
             referer = mainUrl,
             headers = firefoxHeaders
-        ).text
+        )
+        // The mirrors redirect to one current domain, which is also the one that answers pass_md5.
+        val origin = URI(response.url).let { "${it.scheme}://${it.host}" }
 
         val md5Regex = Regex("/pass_md5/([^/]*)/([^/']*)")
-        val md5Match = md5Regex.find(response)
-        val md5Path = md5Match?.value.toString()
-        val expiry = md5Match?.groupValues?.getOrNull(1) ?: ""
-        val token = md5Match?.groupValues?.getOrNull(2) ?: ""
-        val md5Url = mainUrl + md5Path
+        val md5Match = md5Regex.find(response.text)
+            ?: return Unit.also { Log.w(name, "No player on ${response.url} (HTTP ${response.code})") }
+        val (expiry, token) = md5Match.destructured
+        val md5Url = origin + md5Match.value
 
         val md5Response = app.get(
             md5Url,
-            referer = embedUrl,
+            referer = response.url,
             headers = firefoxHeaders
         ).text
 
@@ -148,7 +158,7 @@ open class DoodStream : ExtractorApi() {
             newExtractorLink(
                 source = this.name, name = this.name, url = directLink, type = INFER_TYPE
             ) {
-                this.referer = "https://myvidplay.com"
+                this.referer = "$origin/"
                 this.quality = Qualities.Unknown.value
                 this.headers = firefoxHeaders
             })
@@ -171,6 +181,10 @@ class Ds2Play : DoodStream() {
 
 class D000d : DoodStream() {
     override var mainUrl = "https://d000d.com"
+}
+
+class Playmogo : DoodStream() {
+    override var mainUrl = "https://playmogo.com"
 }
 
 class Streamhihi : StreamWishExtractor() {
@@ -347,7 +361,7 @@ class LulusStream : ExtractorApi() {
     ) {
         val filecode = url.substringAfterLast("/")
         val post = app.post(
-            "$mainUrl/dl",
+            "$HOST/dl",
             data = mapOf(
                 "op" to "embed",
                 "file_code" to filecode,
@@ -358,11 +372,16 @@ class LulusStream : ExtractorApi() {
         post.selectFirst("script:containsData(vplayer)")?.data()?.let { script ->
             Regex("file:\"(.*)\"").find(script)?.groupValues?.get(1)?.let { link ->
                 callback(newExtractorLink(name, name, link) {
-                    this.referer = mainUrl
+                    this.referer = HOST
                     this.quality = Qualities.P1080.value
                 })
             }
         }
+    }
+
+    private companion object {
+        /** luluvid.com is gone; the file codes are the same on the main domain. */
+        const val HOST = "https://lulustream.com"
     }
 }
 

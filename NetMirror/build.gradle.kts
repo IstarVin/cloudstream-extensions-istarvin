@@ -1,4 +1,4 @@
-version = 1
+version = 2
 
 cloudstream {
     authors = listOf("NropVox")
@@ -6,7 +6,7 @@ cloudstream {
     description = "Movies and series from NetMirror, including regional and dubbed titles. Direct MP4 qualities and subtitles."
     status = 1
     tvTypes = listOf("Movie", "TvSeries")
-    iconUrl = "https://netmirror.plus/icon.png"
+    iconUrl = "https://netmirror.one/icon.png"
 }
 
 // Catalog parsing and stream signing are shared with OmniStream.

@@ -4,18 +4,13 @@ import com.lagradost.cloudstream3.SubtitleFile
 import com.lagradost.cloudstream3.USER_AGENT
 import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.newSubtitleFile
-import com.lagradost.cloudstream3.utils.ExtractorLink
-import com.lagradost.cloudstream3.utils.ExtractorLinkType
-import com.lagradost.cloudstream3.utils.Qualities
 import com.lagradost.cloudstream3.utils.SubtitleHelper
-import com.lagradost.cloudstream3.utils.newExtractorLink
 
 /**
- * Stremio addons keyed by IMDb id (`/stream/{movie|series}/{id}.json`, `/subtitles/...`): Vadapav serves direct
- * files, OpenSubtitles' v3 addon subtitles. Titles without an IMDb id are skipped.
+ * Stremio addons keyed by IMDb id (`/subtitles/{movie|series}/{id}.json`): OpenSubtitles' v3 addon serves subtitles.
+ * Titles without an IMDb id are skipped.
  */
 internal object OmniStremio {
-    const val VADAPAV = "https://stremio.vadapav.mov"
     const val OPENSUBTITLES = "https://opensubtitles-v3.strem.io"
 
     /** OpenSubtitles lists up to a hundred files per title; a few per language is plenty to pick from. */
@@ -28,17 +23,6 @@ internal object OmniStremio {
         val type = if (link.type == "tv") "series" else "movie"
         val id = OmniStreamParser.stremioId(imdbId, link.season, link.episode)
         return app.get("$base/$resource/$type/$id.json", headers = headers, timeout = 15L).takeIf { it.isSuccessful }?.text
-    }
-
-    suspend fun streams(base: String, link: OmniLink, name: String, callback: (ExtractorLink) -> Unit) {
-        val json = fetch(base, "stream", link) ?: return
-        OmniStreamParser.stremioStreams(json).forEach { stream ->
-            val type = if (stream.url.substringBefore('?').endsWith(".m3u8")) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO
-            callback(newExtractorLink(name, "$name ${stream.label}", stream.url, type) {
-                quality = stream.height ?: Qualities.Unknown.value
-                headers = stream.headers
-            })
-        }
     }
 
     suspend fun subtitles(base: String, link: OmniLink, subtitleCallback: (SubtitleFile) -> Unit) {

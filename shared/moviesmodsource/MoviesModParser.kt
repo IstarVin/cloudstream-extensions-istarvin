@@ -41,6 +41,9 @@ object MoviesModParser {
         return title.replace(Regex("""\s+"""), " ").trim(' ', '-', '–', ':', '|')
     }
 
+    /** [url]'s path on [site]: bookmarks keep the domain the site had when they were saved. */
+    fun onSite(url: String, site: String): String = url.replaceFirst(Regex("""^https?://[^/?#]+"""), site)
+
     fun year(raw: String): Int? = yearInParens.find(raw)?.groupValues?.get(1)?.toIntOrNull()
 
     fun isSeries(raw: String): Boolean = seriesTitle.containsMatchIn(raw)

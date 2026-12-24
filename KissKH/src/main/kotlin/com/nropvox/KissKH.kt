@@ -36,12 +36,12 @@ class KissKH : MainAPI() {
 
     private val api get() = "$mainUrl/api/DramaList"
 
-    // `List?...` rows are paged (10 per page); the others are fixed 20-item shelves of the home page.
+    // `List?...` rows are paged (10 per page); the others are fixed short shelves of the home page.
     override val mainPage = mainPageOf(
         "List?type=0&sub=0&country=0&status=0&order=2" to "Latest updates",
         "List?type=0&sub=0&country=2&status=0&order=1" to "Popular K-Drama",
         "List?type=0&sub=0&country=1&status=0&order=1" to "Popular C-Drama",
-        "TopRating?ispc=false" to "Top rated",
+        "MostSearch?ispc=false" to "Most searched",
         "MostView?ispc=false&c=1" to "Most viewed",
         "List?type=2&sub=0&country=0&status=0&order=2" to "Movies",
         "List?type=3&sub=0&country=0&status=0&order=2" to "Anime",

@@ -16,7 +16,8 @@ internal fun streamCornerSettings(pref: SharedPreferences) = listOf(
                 hint = StreamCorner.DEFAULT_URL,
                 unsetSummary = "Default · ${StreamCorner.DEFAULT_URL.removePrefix("https://")}",
                 setSummary = { "Custom · ${it.removePrefix("https://").removePrefix("http://").substringBefore('/')}" },
-                get = { pref.getString(StreamCorner.MIRROR_KEY, "").orEmpty().trim() },
+                // A saved mirror that has been retired shows as unset, which is how it behaves.
+                get = { pref.getString(StreamCorner.MIRROR_KEY, "").orEmpty().trim().takeUnless(StreamCornerParser::isRetired).orEmpty() },
                 set = { pref.edit { putString(StreamCorner.MIRROR_KEY, it) } },
                 normalize = ::normalizeSettingUrl,
                 clearLabel = "Reset",

@@ -44,10 +44,10 @@ private val RESULT_FRAGMENTS = setOf(
 /** Direct files, HLS and DASH; torrents and magnets are never resolved for these actions. */
 private val SENDABLE_TYPES = setOf(ExtractorLinkType.VIDEO, ExtractorLinkType.M3U8, ExtractorLinkType.DASH)
 
-/** A link Fetcharr can download: one http(s) URL plus one header map, no DRM and no separate audio. */
+/** A link Fetcharr can download: one remote http(s) URL plus one header map, no DRM and no separate audio. */
 private fun ExtractorLink.isSendable(): Boolean =
     this !is DrmExtractorLink && audioTracks.isEmpty() && type in SENDABLE_TYPES &&
-        FetcharrPayloadBuilder.isHttpUrl(url)
+        FetcharrPayloadBuilder.isSendableUrl(url)
 
 private fun ExtractorLink.toInfo() = LinkInfo(source, name, quality, url, referer, headers)
 
@@ -99,7 +99,7 @@ abstract class FetcharrAction : VideoClickAction() {
     protected fun selectedLink(result: LinkLoadingResult, index: Int?): ExtractorLink {
         val link = index?.let { result.links.getOrNull(it) } ?: throw ErrorLoadingException("No link selected")
         if (!link.isSendable()) {
-            throw ErrorLoadingException("${link.name} can't be sent to Fetcharr (DRM, separate audio or not http)")
+            throw ErrorLoadingException("${link.name} can't be sent to Fetcharr (DRM, separate audio or not a remote http URL)")
         }
         return link
     }

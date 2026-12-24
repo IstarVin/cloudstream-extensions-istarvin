@@ -34,11 +34,11 @@ import com.lagradost.cloudstream3.utils.ExtractorLink
 import java.net.URLEncoder
 
 /**
- * movy.sx: a TMDB catalog (served by a keyless proxy) plus city-named stream resolvers whose responses are
+ * movy.sc: a TMDB catalog (served by a keyless proxy) plus city-named stream resolvers whose responses are
  * encrypted with a short-lived seed, resolved by [MovySource] in `shared/movysource` (shared with OmniStream).
  */
 class Movy : MainAPI() {
-    override var mainUrl = "https://www.movy.sx"
+    override var mainUrl = "https://www.movy.sc"
     override var name = "Movy"
     override val hasMainPage = true
     override var lang = "en"
@@ -110,6 +110,8 @@ class Movy : MainAPI() {
 
     override suspend fun load(url: String): LoadResponse? {
         val (type, id) = titleUrl.find(url)?.destructured ?: return null
+        // On the current domain: the app keys bookmarks and progress by the address after mainUrl.
+        val page = "$mainUrl/$type/$id"
         val details = app.get(
             "$tmdbApi/$type/$id?append_to_response=external_ids,credits,recommendations,videos&language=en"
         ).parsedSafe<TmdbDetails>() ?: return null
@@ -126,12 +128,12 @@ class Movy : MainAPI() {
 
         val load: LoadResponse = if (type == "movie") {
             val data = MovyLink(details.id, "movie", title, year, imdbId)
-            newMovieLoadResponse(title, url, TvType.Movie, data) {
+            newMovieLoadResponse(title, page, TvType.Movie, data) {
                 duration = details.runtime
             }
         } else {
             val data = MovyLink(details.id, "tv", title, year, imdbId, totalSeasons = details.numberOfSeasons)
-            newTvSeriesLoadResponse(title, url, TvType.TvSeries, episodes(id, details, data)) {
+            newTvSeriesLoadResponse(title, page, TvType.TvSeries, episodes(id, details, data)) {
                 duration = details.episodeRunTime?.firstOrNull()
                 showStatus = when (details.status) {
                     "Returning Series", "In Production" -> ShowStatus.Ongoing

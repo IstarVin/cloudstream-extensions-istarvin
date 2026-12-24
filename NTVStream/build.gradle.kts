@@ -1,10 +1,10 @@
-version = 2
+version = 3
 
 cloudstream {
     authors = listOf("NropVox")
     language = "en"
     description =
-        "Live sports and TV from ntv.st: Server Titan matches (NCAA, NFL, NBA, soccer, motorsport, WWE…) and the cdnlive / Falcon 24/7 channels. HLS; the Raptor, Phoenix and embedsports servers are not supported."
+        "Live sports and TV from ntv.st: Server Titan and Raptor matches (NCAA, NFL, NBA, soccer, motorsport, WWE…) and the cdnlive / Falcon 24/7 channels. HLS; Raptor links take a few seconds (hidden WebView). The Phoenix and embedsports servers are not supported."
 
     /**
      * Status int as the following:

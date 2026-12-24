@@ -95,7 +95,9 @@ class Vegamovies : MainAPI() {
     override suspend fun quickSearch(query: String): List<SearchResponse> = search(query, 1).items
 
     override suspend fun load(url: String): LoadResponse? {
-        val doc = app.get(url, timeout = 30L).document
+        // Old domains redirect every path to the bare home page.
+        val page = VegamoviesParser.onSite(url, mainUrl)
+        val doc = app.get(page, timeout = 30L).document
         val rawTitle = doc.selectFirst("h1.post-title")?.text()?.trim() ?: return null
         val title = VegamoviesParser.cleanTitle(rawTitle).ifBlank { rawTitle }
         val groups = VegamoviesParser.groups(doc)
@@ -104,10 +106,10 @@ class Vegamovies : MainAPI() {
 
         val response: LoadResponse = if (groups.any { it.season != null } || VegamoviesParser.isSeries(rawTitle)) {
             val type = if (VegamoviesParser.isAnime(doc)) TvType.Anime else TvType.TvSeries
-            newTvSeriesLoadResponse(title, url, type, episodes(groups))
+            newTvSeriesLoadResponse(title, page, type, episodes(groups))
         } else {
             val link = VgLink(groups.flatMap { VegamoviesSource.pagesOf(it) })
-            newMovieLoadResponse(title, url, TvType.Movie, link.toJson())
+            newMovieLoadResponse(title, page, TvType.Movie, link.toJson())
         }
         return response.apply {
             posterUrl = poster

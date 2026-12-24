@@ -143,9 +143,29 @@ class NTVStreamParserTest {
         assertEquals("#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"https://h/a/key.bin\"\n#EXTINF:5,\nhttps://h/a/seg.ts\n", media)
     }
 
+    @Test fun raptorSourcesOnStreamerAreNamedByFeed() {
+        // Shape of get-matches?server=raptor on 2026-12-24.
+        val json = """{"success":true,"all":[{"id":"ppv-18172","title":"NFL Network","date":0,"sources":[
+            {"source":"247channel","id":"ppv-18172-main","url":"https://streamer.st/embed/nfl-network"},
+            {"source":"nflnetwork-1","id":"ppv-18172-alt1","url":"https://streamer.st/embed/nfl-network_540p"}]}]}"""
+        val sources = NTVStreamParser.playable(NTVStreamParser.matches(json)!!.all.single())
+        val links = sources.mapIndexed { i, s -> NtvLink(NTVStreamParser.linkName(s, i), s.url!!) }
+        assertEquals(listOf("Raptor 1", "Raptor 2 540p"), links.map { it.name })
+        assertEquals(listOf(1080, 540), links.map { NTVStreamParser.quality(it) })
+        assertEquals(720, NTVStreamParser.quality(NtvLink("ESPN HD US", "https://cdnlivetv.tv/x")))
+    }
+
+    @Test fun streamerPlaylistRequestIsRecognised() {
+        assertTrue(NTVStreamParser.isPlaylistUrl("https://vishnu.indianservers.st/secure/OqgolbsbVkzOuxyrhsYNrGrbqETSPoDX/0/1798172312/NFLN/index.m3u8"))
+        assertFalse(NTVStreamParser.isPlaylistUrl("https://streamer.st/embed/nfl-network"))
+        assertTrue(NTVStreamParser.isPlaylist("#EXTM3U\n"))
+        assertFalse(NTVStreamParser.isPlaylist("<html>502 Bad Gateway</html>"))
+    }
+
     @Test fun supportedHosts() {
         assertTrue(NTVStreamParser.isSupported("https://cdnlivetv.tv/api/v1/channels/player/?name=x"))
         assertTrue(NTVStreamParser.isSupported("https://hesgoal.team/ntvtvplayer.html?id=x"))
+        assertTrue(NTVStreamParser.isSupported("https://streamer.st/embed/nfl-network"))
         assertFalse(NTVStreamParser.isSupported("https://taifood-blog.asia/embed/nfl-network"))
         assertFalse(NTVStreamParser.isSupported("https://dlhd.st/stream/stream-44.php"))
         assertFalse(NTVStreamParser.isSupported("not a url"))

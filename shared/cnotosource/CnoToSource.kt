@@ -11,6 +11,7 @@ import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.Qualities
 import com.lagradost.cloudstream3.utils.loadExtractor
 import com.lagradost.cloudstream3.utils.newExtractorLink
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import java.net.URI
 
@@ -57,6 +58,8 @@ object CnoToSource {
                         Log.w(name, "Skipping sealed source ${source.id}")
                         continue
                     }
+                    // Own HLS answers 404 without the grant of the site's anti-bot script, so check before listing it.
+                    if (!isPlayable(absolute(url), name, source.id)) continue
                     val label = listOfNotNull(name, source.label, source.note).joinToString(" ")
                     // The master playlist lists every resolution; the player offers them as qualities.
                     callback(newExtractorLink(name, label, absolute(url), ExtractorLinkType.M3U8) {
@@ -67,12 +70,28 @@ object CnoToSource {
                     found = true
                 }
                 // cinesrc.st / vidfast.vc pages; only playable if an installed extractor handles them.
-                "embed" -> if (loadExtractor(url, "$SITE/", subtitleCallback, callback)) found = true
+                // loadExtractor returns true for a matching extractor even when it emits nothing.
+                "embed" -> loadExtractor(url, "$SITE/", subtitleCallback) {
+                    found = true
+                    callback(it)
+                }
             }
         }
 
         if (found) loadSubtitles(link.apiKey(), subtitleCallback)
         return found
+    }
+
+    private suspend fun isPlayable(url: String, name: String, id: String?): Boolean = try {
+        val response = app.get(url, headers = browserHeaders + ("Referer" to "$SITE/"), timeout = 15L)
+        (response.isSuccessful && response.text.trimStart().startsWith("#EXTM3U")).also {
+            if (!it) Log.w(name, "Source $id: no playlist (HTTP ${response.code})")
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(name, "Source $id: ${e.message}")
+        false
     }
 
     private suspend fun loadSubtitles(key: String, subtitleCallback: (SubtitleFile) -> Unit) {

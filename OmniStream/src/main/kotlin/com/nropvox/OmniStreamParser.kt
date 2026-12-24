@@ -234,12 +234,13 @@ object OmniStreamParser {
     fun isDrm(playlist: String): Boolean =
         keyMethod.findAll(playlist).any { it.groupValues[1] != "NONE" && it.groupValues[1] != "AES-128" }
 
-    /** The first variant of a master playlist, made absolute against [playlistUrl]; null for a media playlist. */
-    fun firstVariant(playlist: String, playlistUrl: String): String? {
-        val lines = playlist.lineSequence().map { it.trim() }.toList()
-        val inf = lines.indexOfFirst { it.startsWith("#EXT-X-STREAM-INF") }.takeIf { it >= 0 } ?: return null
-        val uri = lines.drop(inf + 1).firstOrNull { it.isNotEmpty() && !it.startsWith("#") } ?: return null
-        return runCatching { java.net.URI(playlistUrl).resolve(uri).toString() }.getOrNull()
+    /** The variants of a master playlist in its order, made absolute against [playlistUrl]; none for a media playlist. */
+    fun variants(playlist: String, playlistUrl: String): List<String> {
+        val lines = playlist.lines().map { it.trim() }
+        return lines.indices.filter { lines[it].startsWith("#EXT-X-STREAM-INF") }.mapNotNull { inf ->
+            val uri = lines.drop(inf + 1).firstOrNull { it.isNotEmpty() && !it.startsWith("#") } ?: return@mapNotNull null
+            runCatching { java.net.URI(playlistUrl).resolve(uri).toString() }.getOrNull()
+        }.distinct()
     }
 
     private val resolution = Regex("""RESOLUTION=(\d+)x(\d+)""")
@@ -340,34 +341,6 @@ object OmniStreamParser {
     fun stremioId(imdbId: String, season: Int?, episode: Int?): String =
         if (season != null && episode != null) "$imdbId:$season:$episode" else imdbId
 
-    /** One direct stream of an addon. [label] is the file name and size; [height] is null when nothing names it. */
-    data class StremioStream(val url: String, val label: String, val height: Int?, val headers: Map<String, String>)
-
-    private val streamHeight = Regex("""(?i)\b(2160|1440|1080|720|576|480|360)p\b""")
-    private val uhd = Regex("""(?i)\b(4k|uhd)\b""")
-    private val fileSize = Regex("""(?i)\b\d+(?:\.\d+)?\s*[GM]B\b""")
-
-    /**
-     * The direct streams of a `/stream/...json` answer. Torrent-only entries (an `infoHash`, no `url`) can't be played
-     * here and are left out. The title is the file name, sometimes followed by its size on the next line.
-     */
-    fun stremioStreams(json: String): List<StremioStream> {
-        val streams = runCatching { mapper.readTree(json) }.getOrNull()?.get("streams") ?: return emptyList()
-        return streams.mapNotNull { stream ->
-            val url = stream.get("url")?.asText()?.takeIf { it.startsWith("http") } ?: return@mapNotNull null
-            val name = stream.get("name")?.asText().orEmpty()
-            val title = (stream.get("title") ?: stream.get("description"))?.asText().orEmpty()
-            val hints = stream.get("behaviorHints")
-            val file = hints?.get("filename")?.asText() ?: title.lineSequence().firstOrNull()?.trim().orEmpty()
-            val size = fileSize.find(title)?.value
-            val text = "$name $title"
-            val height = streamHeight.find(text)?.groupValues?.get(1)?.toInt() ?: if (uhd.containsMatchIn(text)) 2160 else null
-            val headers = hints?.get("proxyHeaders")?.get("request")?.fields()?.asSequence()
-                ?.associate { (key, value) -> key to value.asText() }.orEmpty()
-            StremioStream(url, listOf(file, size).filterNot { it.isNullOrBlank() }.joinToString(" · ").ifEmpty { name }, height, headers)
-        }
-    }
-
     data class StremioSubtitle(val lang: String, val url: String)
 
     /** The subtitles of a `/subtitles/...json` answer, at most [perLanguage] of each language, in the addon's order. */
@@ -454,18 +427,25 @@ object OmniStreamParser {
     /**
      * Before it, nothing ends the race early. The multi-hop download sites (4KHDHub, MoviesMod, Vegamovies) need
      * 10-25 s, and the fast sources fill the "enough" threshold within 2-5 s, which cut those sites off for good.
+     * The user can shorten it ([WAIT_SECONDS]) to start sooner with fewer sources.
      */
     const val MIN_MS = 25_000L
+
+    /** The choices for that minimum in the settings, longest (the default) last. */
+    val WAIT_SECONDS = listOf(5, 10, 15, 25)
+
+    /** The saved choice in ms; anything that isn't one of [WAIT_SECONDS] counts as the default. */
+    fun minWaitMs(saved: String?): Long = saved?.toIntOrNull()?.takeIf { it in WAIT_SECONDS }?.let { it * 1_000L } ?: MIN_MS
 
     /**
      * How much longer the link race should wait for stragglers, or null to keep waiting: [links] working links from
      * [sources] sources, the best of them [best] (a height; download-only links rank as Unknown, 400), [elapsed] ms
-     * into the race. The player starts the best link, so with a 4K or 1080p one and a few backups from more than one
+     * into the race, which nothing ends before [minMs]. The player starts the best link, so with a 4K or 1080p one and a few backups from more than one
      * source (or plenty from one) waiting longer only costs time. Without an HD link the slower sources still get
      * until [SOFT_MS]; after that the first working link ends the wait.
      */
-    fun grace(links: Int, sources: Int, best: Int, elapsed: Long): Long? = when {
-        links == 0 || elapsed < MIN_MS -> null
+    fun grace(links: Int, sources: Int, best: Int, elapsed: Long, minMs: Long = MIN_MS): Long? = when {
+        links == 0 || elapsed < minMs -> null
         elapsed >= SOFT_MS -> 500L
         links < 4 || (sources < 2 && links < 8) -> null
         best >= 2160 -> 1_000L

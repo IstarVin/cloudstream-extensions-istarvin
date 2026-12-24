@@ -1,4 +1,4 @@
-version = 5
+version = 6
 
 cloudstream {
     authors = listOf("NropVox")
@@ -6,7 +6,7 @@ cloudstream {
     description = "4K and 1080p WEB-DL/BluRay movies, series and anime from 4KHDHub, many with Hindi audio. Streams HubCloud FSL mirrors; 10Gbps as download-only links."
     status = 1
     tvTypes = listOf("Movie", "TvSeries", "Anime")
-    iconUrl = "https://www.google.com/s2/favicons?domain=4khdhub.one&sz=%size%"
+    iconUrl = "https://www.google.com/s2/favicons?domain=4khdhub.lol&sz=%size%"
 }
 
 // The HubCloud resolver is shared with Vegamovies and XPrimeHub.

@@ -20,6 +20,8 @@ data class NtvMatch(
     @JsonProperty("tournament") val tournament: String? = null,
     @JsonProperty("date") val date: Long? = null,
     @JsonProperty("sources") val sources: List<NtvSource> = emptyList(),
+    /** Which list it came from (`titan`, `raptor`); set after parsing, not part of the JSON. */
+    val server: String = "titan",
 )
 
 /** `url` is the embed page; `channelName` is the upstream channel's label. */

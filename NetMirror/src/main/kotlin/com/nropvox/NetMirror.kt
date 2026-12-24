@@ -98,7 +98,7 @@ class NetMirror : MainAPI() {
         val title = org.jsoup.parser.Parser.unescapeEntities(NetMirrorParser.text(item, "title"), false)
             .ifBlank { throw ErrorLoadingException("NetMirror returned a title without a name") }
         val response = if (ref.type == "movie") {
-            newMovieLoadResponse(title, url, TvType.Movie, "$mainUrl/movie/${ref.id}")
+            newMovieLoadResponse(title, "$mainUrl/movie/${ref.id}", TvType.Movie, "$mainUrl/movie/${ref.id}")
         } else {
             val episodes = item.path("season").filter { it.path("se").asInt() >= 0 }.flatMap { season ->
                 val number = season.path("se").asInt()
@@ -111,7 +111,7 @@ class NetMirror : MainAPI() {
                 }
             }
             if (episodes.isEmpty()) throw ErrorLoadingException("NetMirror has no episodes for this series")
-            newTvSeriesLoadResponse(title, url, TvType.TvSeries, episodes)
+            newTvSeriesLoadResponse(title, "$mainUrl/tv/${ref.id}", TvType.TvSeries, episodes)
         }
         return response.apply {
             posterUrl = poster(item)

@@ -15,6 +15,7 @@ import com.lagradost.cloudstream3.utils.Qualities
 import com.lagradost.cloudstream3.utils.loadExtractor
 import com.lagradost.cloudstream3.utils.newExtractorLink
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 import java.net.URI
 import java.security.SecureRandom
 import java.util.Collections
@@ -27,6 +28,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 internal object TonkaCineResolver {
     const val SITE = "https://multi.tonkacine.watch"
+    private const val VIDNEST_BUDGET_MS = 8_000L
 
     suspend fun resolve(
         link: TonkaLink,
@@ -52,14 +54,13 @@ internal object TonkaCineResolver {
         suspend fun resolve(): Boolean {
             val jobs: List<Pair<String, suspend () -> Unit>> = listOf(
                 "Vidrock" to { vidrock() },
-                "Vidnest Ophim" to { vidnest("ophim") },
-                "Vidnest FlixHQ" to { vidnest("flixhq") },
-                "Vidnest YFlix" to { vidnest("yflix") },
+                "Vidnest Ophim" to { cappedVidnest("ophim") },
+                "Vidnest FlixHQ" to { cappedVidnest("flixhq") },
+                "Vidnest YFlix" to { cappedVidnest("yflix") },
                 "Other players" to { extractorFallbacks() },
             )
-            jobs.chunked(3).forEach { batch ->
-                batch.amap { (label, job) -> safely(label) { job() } }
-            }
+            // All at once, Vidrock first: a dead backend (Vidnest has been answering 523) must not delay the others.
+            jobs.amap { (label, job) -> safely(label) { job() } }
             return found.get()
         }
 
@@ -89,6 +90,12 @@ internal object TonkaCineResolver {
                     emit(url, "Vidrock $server", type, headers)
                 }
             }
+        }
+
+        /** The player waits for the slowest job, so an unreachable Vidnest is given up on early. */
+        suspend fun cappedVidnest(provider: String) {
+            withTimeoutOrNull(VIDNEST_BUDGET_MS) { vidnest(provider) }
+                ?: Log.w(name, "Vidnest $provider: no answer in ${VIDNEST_BUDGET_MS / 1000} s")
         }
 
         suspend fun vidnest(provider: String) {

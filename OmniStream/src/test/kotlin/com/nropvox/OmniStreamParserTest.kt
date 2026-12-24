@@ -127,8 +127,10 @@ class OmniStreamParserTest {
         val master = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1,RESOLUTION=1280x720\n720/index.m3u8\n"
         assertTrue(OmniStreamParser.isPlaylist("﻿$master"))
         assertFalse(OmniStreamParser.isPlaylist("<!DOCTYPE html><html>"))
-        assertEquals("https://cdn.example/a/720/index.m3u8", OmniStreamParser.firstVariant(master, "https://cdn.example/a/master.m3u8"))
-        assertNull(OmniStreamParser.firstVariant("#EXTM3U\n#EXTINF:6,\nseg0.ts\n", "https://cdn.example/a/index.m3u8"))
+        assertEquals("https://cdn.example/a/720/index.m3u8", OmniStreamParser.variants(master, "https://cdn.example/a/master.m3u8").first())
+        assertTrue(OmniStreamParser.variants("#EXTM3U\n#EXTINF:6,\nseg0.ts\n", "https://cdn.example/a/index.m3u8").isEmpty())
+        assertEquals(listOf("https://cdn.example/a/lo.m3u8", "https://o.example/hi.m3u8"), OmniStreamParser.variants(
+            "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nlo.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=2\nhttps://o.example/hi.m3u8\n", "https://cdn.example/a/master.m3u8"))
         assertTrue(OmniStreamParser.isDrm("#EXTM3U\n#EXT-X-KEY:METHOD=SAMPLE-AES,URI=\"skd://x\",KEYFORMAT=\"com.apple.streamingkeydelivery\""))
         assertTrue(OmniStreamParser.isDrm("#EXTM3U\n#EXT-X-SESSION-KEY:METHOD=SAMPLE-AES-CTR,KEYFORMAT=\"urn:uuid:edef8ba9\""))
         assertFalse(OmniStreamParser.isDrm("#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"key.bin\""))
@@ -255,6 +257,16 @@ class OmniStreamParserTest {
         assertNull(OmniStreamParser.grace(12, 3, 720, 30_000))
         assertEquals(500L, OmniStreamParser.grace(1, 1, 400, OmniStreamParser.SOFT_MS))
         assertNull(OmniStreamParser.grace(0, 0, 0, 11_000))
+        // A shorter wait chosen in the settings lets it end sooner.
+        assertNull(OmniStreamParser.grace(4, 2, 2160, 4_900, 5_000))
+        assertEquals(1_000L, OmniStreamParser.grace(4, 2, 2160, 5_100, 5_000))
+    }
+
+    @Test fun waitChoice() {
+        assertEquals(10_000L, OmniStreamParser.minWaitMs("10"))
+        assertEquals(OmniStreamParser.MIN_MS, OmniStreamParser.minWaitMs(null))
+        assertEquals(OmniStreamParser.MIN_MS, OmniStreamParser.minWaitMs("7"))
+        assertEquals(OmniStreamParser.MIN_MS, OmniStreamParser.WAIT_SECONDS.last() * 1_000L)
     }
 
     // --- Stremio addons (answers saved 2026-10-31) ---
@@ -262,31 +274,6 @@ class OmniStreamParserTest {
     @Test fun stremioIdsNameTheEpisode() {
         assertEquals("tt15398776", OmniStreamParser.stremioId("tt15398776", null, null))
         assertEquals("tt0903747:1:1", OmniStreamParser.stremioId("tt0903747", 1, 1))
-    }
-
-    @Test fun vadapavStreamsCarryFileSizeAndHeight() {
-        val movie = OmniStreamParser.stremioStreams(text("vadapav-oppenheimer.json"))
-        assertEquals(3, movie.size)
-        assertTrue(movie.all { it.height == 1080 && it.url.endsWith("&download=1") && it.headers.isEmpty() })
-        assertEquals("Oppenheimer.2023.REPACK.1080p.BluRay.DD+.5.1.X265-Ralphy.mkv · 6.45 GB", movie[0].label)
-
-        val episode = OmniStreamParser.stremioStreams(text("vadapav-breaking-bad-1x1.json")).single()
-        assertEquals("Breaking.Bad.S01E01.Pilot.1080p.BluRay.10bit.EAC3.5.1.x265-iVy.mkv · 2.97 GB", episode.label)
-    }
-
-    @Test fun stremioStreamsSkipTorrentsAndKeepProxyHeaders() {
-        val json = """{"streams":[
-            {"infoHash":"abc","name":"Torrent 1080p","title":"x"},
-            {"url":"https://cdn.example/v.m3u8","name":"Addon\n4K","description":"Some.Film.HDR",
-             "behaviorHints":{"proxyHeaders":{"request":{"Referer":"https://player.example/"}}}},
-            {"url":"magnet:?xt=urn:btih:abc","name":"x"}
-        ]}"""
-        val stream = OmniStreamParser.stremioStreams(json).single()
-        assertEquals(2160, stream.height)
-        assertEquals("Some.Film.HDR", stream.label)
-        assertEquals(mapOf("Referer" to "https://player.example/"), stream.headers)
-        assertTrue(OmniStreamParser.stremioStreams("""{"streams":[]}""").isEmpty())
-        assertTrue(OmniStreamParser.stremioStreams("<html>").isEmpty())
     }
 
     @Test fun openSubtitlesKeepsAFewPerLanguage() {

@@ -15,7 +15,7 @@ import java.util.Collections
  * 4KHDHub and OmniStream plugins.
  */
 object FourKHDHubSource {
-    const val SITE = "https://4khdhub.one"
+    const val SITE = "https://4khdhub.lol"
 
     /** Where search goes: [SITE], unless a plugin learned the current domain at runtime. */
     @Volatile

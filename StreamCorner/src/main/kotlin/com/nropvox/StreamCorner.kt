@@ -45,7 +45,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 /**
- * streamcorner.st is a React SPA whose schedules come from Cloudflare Workers (`data.*.workers.dev/corner?p=…`)
+ * StreamCorner (cornerstream.tech and its mirrors) is a React SPA whose schedules come from Cloudflare Workers (`data.*.workers.dev/corner?p=…`)
  * behind an encrypted request/reply that only the site's own worker speaks, so [StreamCornerBridge] runs that worker
  * in a WebView. Amazon embeds carry ClearKey configuration; other embeds are framed to capture their playlist.
  */
@@ -72,7 +72,7 @@ class StreamCorner internal constructor(
 
     private var activeSession = Session(mainUrl)
 
-    private fun mirrorUrl() = mirror().trim().trimEnd('/').ifEmpty { DEFAULT_URL }
+    private fun mirrorUrl() = StreamCornerParser.mirrorUrl(mirror(), DEFAULT_URL)
 
     @Synchronized
     private fun session(): Session {
@@ -135,11 +135,11 @@ class StreamCorner internal constructor(
 
     override suspend fun load(url: String): LoadResponse {
         val session = session()
-        val (key, id) = StreamCornerParser.pageRef(url) ?: throw ErrorLoadingException("Not a streamcorner.st stream URL: $url")
-        val provider = StreamCornerParser.provider(key) ?: throw ErrorLoadingException("Unsupported streamcorner.st section: $key")
+        val (key, id) = StreamCornerParser.pageRef(url) ?: throw ErrorLoadingException("Not a StreamCorner stream URL: $url")
+        val provider = StreamCornerParser.provider(key) ?: throw ErrorLoadingException("Unsupported StreamCorner section: $key")
         val item = detail(session, provider, id)
         val pageUrl = StreamCornerParser.pageUrl(session.origin, key, id)
-        val title = StreamCornerParser.title(item) ?: throw ErrorLoadingException("$id is no longer listed on streamcorner.st")
+        val title = StreamCornerParser.title(item) ?: throw ErrorLoadingException("$id is no longer listed on StreamCorner")
         val now = System.currentTimeMillis()
         val sources = StreamCornerParser.sources(item)
         return newLiveStreamLoadResponse(title, pageUrl, pageUrl) {
@@ -355,7 +355,7 @@ class StreamCorner internal constructor(
             val html = app.get("${session.origin}/").text
             val found = StreamCornerParser.modulePaths(html).firstNotNullOfOrNull { path ->
                 StreamCornerParser.bootstrap(app.get("${session.origin}$path", referer = "${session.origin}/").text)
-            } ?: session.bootstrap?.first ?: throw ErrorLoadingException("streamcorner.st changed: no data worker found in its scripts")
+            } ?: session.bootstrap?.first ?: throw ErrorLoadingException("StreamCorner changed: no data worker found in its scripts")
             Log.i(name, "worker ${found.workerPath}, ${found.hosts.size} data hosts")
             found.also { session.bootstrap = it to System.currentTimeMillis() }
         }
@@ -364,12 +364,9 @@ class StreamCorner internal constructor(
     private fun fresh(at: Long, ttl: Long) = System.currentTimeMillis() - at < ttl
 
     companion object {
-        const val DEFAULT_URL = "https://streamcorner.st"
-        /** The mirrors listed at [MIRRORS_PAGE] (read 2026-11-14); the page is the authority when they rotate. */
-        val MIRRORS = listOf(
-            DEFAULT_URL, "https://streamcorner.foo", "https://streamcorner.cloud",
-            "https://streamcorner.fun", "https://cornerstream.tech",
-        )
+        const val DEFAULT_URL = "https://cornerstream.tech"
+        /** Mirrors that served the site itself on 2026-12-24; [MIRRORS_PAGE] is the authority when they rotate. */
+        val MIRRORS = listOf(DEFAULT_URL, "https://strmcrnr.top", "https://strmcrnr.foo", "https://streamcorner.cloud")
         const val PREF_FILE = "StreamCorner"
         const val MIRROR_KEY = "mirror_url"
         const val MIRRORS_PAGE = "https://beacons.ai/streamcorner"

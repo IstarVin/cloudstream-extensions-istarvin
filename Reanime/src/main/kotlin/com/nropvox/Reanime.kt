@@ -34,7 +34,7 @@ import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * reanime.to is a SvelteKit site over its own JSON API under `/api/v1/`. Streams come from the embedded
+ * reanime.cz (formerly reanime.to) is a SvelteKit site over its own JSON API under `/api/v1/`. Streams come from the embedded
  * `flixcloud.cc` player: `/api/flix/{anilist}/{ep}` lists its embeds, whose page carries an encrypted master URL
  * that [ReanimeParser.decodeEmbed] unlocks. Sub and dub are audio renditions of one HLS master. The player chain is
  * [ReanimeSource] in `shared/reanimesource` (shared with OmniStream).

@@ -76,6 +76,7 @@ internal class OmniLinkRace(
         val (sources, off) = all.partition { (label, _) -> OmniSettings.isEnabled(label) }
         if (off.isNotEmpty()) Log.i(tag, "Switched off: ${off.joinToString { it.first }}")
         val started = System.currentTimeMillis()
+        val minMs = OmniSettings.minWaitMs
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         var finish = "all done"
         val stats = sources.map { (label, _) -> SourceStat(label) }
@@ -89,14 +90,14 @@ internal class OmniLinkRace(
             val ended = withTimeoutOrNull(TOTAL_MS) {
                 while (!done.isCompleted) {
                     val elapsed = System.currentTimeMillis() - started
-                    val grace = OmniStreamParser.grace(goodLinks.get(), goodSources.size, bestQuality.get(), elapsed)
+                    val grace = OmniStreamParser.grace(goodLinks.get(), goodSources.size, bestQuality.get(), elapsed, minMs)
                     if (grace != null) {
                         finish = "enough"
                         withTimeoutOrNull(grace) { done.await() }
                         break
                     }
                     // Look again on the next working link, or at the soft deadline when the answer changes by itself.
-                    val soft = listOf(OmniStreamParser.MIN_MS, OmniStreamParser.SOFT_MS).map { it - elapsed }.firstOrNull { it > 0 } ?: 0L
+                    val soft = listOf(minMs, OmniStreamParser.SOFT_MS).map { it - elapsed }.firstOrNull { it > 0 } ?: 0L
                     withTimeoutOrNull(if (soft > 0) soft else Long.MAX_VALUE) {
                         select {
                             done.onAwait { }
@@ -235,7 +236,7 @@ internal object OmniProbe {
     }
 
     /**
-     * The playlist must answer, be HLS and carry no DRM key, in the master or (where keys usually are) its first variant.
+     * The playlist and one of its first two variants must answer, and neither may carry a DRM key (they usually sit in the variant).
      * A master read here also gives an "Auto" link of Unknown quality its best variant's height, so the player ranks it
      * by what it can really play rather than below 480p.
      */
@@ -245,9 +246,13 @@ internal object OmniProbe {
         if (code !in 200..299) return true
         if (!OmniStreamParser.isPlaylist(body) || OmniStreamParser.isDrm(body)) return false
         if (link.quality == Qualities.Unknown.value) OmniStreamParser.playlistQuality(body)?.let { link.quality = it }
-        val variant = OmniStreamParser.firstVariant(body, finalUrl) ?: return true
-        val (variantCode, variantBody, _) = fetch(link, variant, ranged = false)
-        return !(variantCode in 200..299 && OmniStreamParser.isDrm(variantBody))
+        // One dead variant can be a hiccup or a single missing quality, so a second is asked before the link is dropped.
+        val variants = OmniStreamParser.variants(body, finalUrl).take(2).ifEmpty { return true }
+        for (variant in variants) {
+            val (variantCode, variantBody, _) = fetch(link, variant, ranged = false)
+            if (!dead(variantCode)) return !(variantCode in 200..299 && OmniStreamParser.isDrm(variantBody))
+        }
+        return false
     }
 
     /** One byte, closed unread, so a host that ignores Range can't stream the whole file. */

@@ -8,7 +8,7 @@ internal object OmniSourceList {
     data class Group(val title: String, val sources: List<String>)
 
     val groups = listOf(
-        Group("Movies and shows", listOf("Dulo", "Movy", "ArrowTV", "7Movies", "TonkaCine", "Cno.to", "BikiniFlix", "TungTube", "Flicx", "Vegamovies", "MoviesMod", "4KHDHub", "MkvBase", "NetMirror", "Vadapav")),
+        Group("Movies and shows", listOf("Dulo", "Movy", "ArrowTV", "7Movies", "TonkaCine", "Cno.to", "BikiniFlix", "TungTube", "Flicx", "Vegamovies", "MoviesMod", "4KHDHub", "MkvBase", "NetMirror")),
         Group("Asian dramas", listOf("KatDrama", "KissKH", "GoPlay", "OnlyKDrama", "MkvDrama")),
         Group("Anime", listOf("AnimoTv", "Ani.pm", "Reanime", "AnimeX", "KotoPlay")),
         Group("Subtitles", listOf("OpenSubtitles")),
@@ -42,7 +42,6 @@ internal object OmniSourceList {
             {"file": "${OmniSettings.PREF_FILE}", "key": "source_4khdhub", "type": "boolean", "label": "4KHDHub", "help": "Movies and shows source.", "default": true},
             {"file": "${OmniSettings.PREF_FILE}", "key": "source_mkvbase", "type": "boolean", "label": "MkvBase", "help": "Movies and shows source.", "default": true},
             {"file": "${OmniSettings.PREF_FILE}", "key": "source_netmirror", "type": "boolean", "label": "NetMirror", "help": "Movies and shows source.", "default": true},
-            {"file": "${OmniSettings.PREF_FILE}", "key": "source_vadapav", "type": "boolean", "label": "Vadapav", "help": "Movies and shows source.", "default": true},
             {"file": "${OmniSettings.PREF_FILE}", "key": "source_katdrama", "type": "boolean", "label": "KatDrama", "help": "Asian dramas source.", "default": true},
             {"file": "${OmniSettings.PREF_FILE}", "key": "source_kisskh", "type": "boolean", "label": "KissKH", "help": "Asian dramas source.", "default": true},
             {"file": "${OmniSettings.PREF_FILE}", "key": "source_goplay", "type": "boolean", "label": "GoPlay", "help": "Asian dramas source.", "default": true},

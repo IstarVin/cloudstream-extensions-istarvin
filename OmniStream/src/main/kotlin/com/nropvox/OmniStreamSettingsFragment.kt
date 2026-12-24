@@ -46,6 +46,7 @@ class OmniStreamSettingsFragment(plugin: Plugin) : BottomSheetDialogFragment() {
     private val res = plugin.resources ?: throw Exception("Unable to access plugin resources")
     private lateinit var pixeldrainSummary: TextView
     private lateinit var sourcesSummary: TextView
+    private lateinit var waitSummary: TextView
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val view = inflate(inflater, "fragment_omnistream_settings", container)
@@ -62,6 +63,18 @@ class OmniStreamSettingsFragment(plugin: Plugin) : BottomSheetDialogFragment() {
         view.find<ImageView>("omniSourcesChevron").setImageDrawable(icon("omni_ic_chevron", MUTED))
         sourcesSummary = view.find("omniSourcesSummary")
         sourcesRow.setOnClickListener { showSourcesDialog() }
+
+        val waitRow = view.find<View>("omniWaitRow")
+        waitRow.background = rowBackground()
+        badge(view.find("omniWaitBadge"), view.find("omniWaitIcon"), "omni_ic_timer")
+        waitSummary = view.find("omniWaitSummary")
+        // Each tap moves to the next choice, so it needs no dialog.
+        waitRow.setOnClickListener {
+            val choices = OmniStreamParser.WAIT_SECONDS
+            val next = choices[(choices.indexOf((OmniSettings.minWaitMs / 1_000).toInt()) + 1) % choices.size]
+            OmniSettings.minWaitMs = next * 1_000L
+            refresh()
+        }
 
         val row = view.find<View>("omniPixeldrainRow")
         row.background = rowBackground()
@@ -87,6 +100,8 @@ class OmniStreamSettingsFragment(plugin: Plugin) : BottomSheetDialogFragment() {
         val key = OmniSettings.pixeldrainKey
         pixeldrainSummary.text = if (key.isEmpty()) "Not set · links play as an anonymous visitor" else "On · key ending ${key.takeLast(4)}"
         pixeldrainSummary.setTextColor(if (key.isEmpty()) MUTED else GREEN)
+        val seconds = OmniSettings.minWaitMs / 1_000
+        waitSummary.text = if (seconds * 1_000 == OmniStreamParser.MIN_MS) "$seconds seconds · finds the most links" else "$seconds seconds · starts sooner, fewer links"
         val enabled = OmniSourceList.names.count(OmniSettings::isEnabled)
         sourcesSummary.text = OmniSourceList.summary(enabled, OmniSourceList.names.size)
         sourcesSummary.setTextColor(if (enabled == 0) RED else MUTED)

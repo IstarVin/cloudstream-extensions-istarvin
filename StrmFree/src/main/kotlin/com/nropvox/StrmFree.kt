@@ -29,6 +29,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.sync.withLock
+import java.io.InterruptedIOException
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -137,8 +138,9 @@ class StrmFree : MainAPI() {
 
     /**
      * The signed playlist URL of one source. The site's own player builds it from `/get-stream-key` and the embed's
-     * `_0x` map; which CDN path answers varies, so each is tried and the first real playlist wins. When none
-     * answers the predicted URL is still returned, because the check can fail where the player would not.
+     * `_0x` map; which CDN path answers varies, so each is tried and the first real playlist wins. A path that only
+     * timed out is still returned when none answers, because the check can fail where the player would not; one that
+     * was refused (403 and the like) is a dead link, so then there is none.
      */
     private suspend fun resolve(category: String, source: SfSource): Resolved? {
         val variant = StrmFreeParser.variantOf(source.url.orEmpty())
@@ -151,14 +153,25 @@ class StrmFree : MainAPI() {
 
         val candidates = StrmFreeParser.playlistPrefixes(keyInfo?.serverName).mapNotNull { StrmFreeParser.playlistUrl(mainUrl, it, embed) }
         if (candidates.isEmpty()) throw ErrorLoadingException("$embedUrl is not live (no playlist signature)")
+        var timedOut: String? = null
         repeat(2) {
             for (candidate in candidates) {
-                val ok = runCatching { StrmFreeParser.isPlaylist(app.get(candidate, referer = embedUrl).text) }.getOrDefault(false)
-                if (ok) return Resolved(candidate, height)
+                try {
+                    val res = app.get(candidate, referer = embedUrl)
+                    if (StrmFreeParser.isPlaylist(res.text)) return Resolved(candidate, height)
+                    Log.w(name, "$variant: HTTP ${res.code} from ${candidate.substringBefore('?')}")
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: InterruptedIOException) {
+                    timedOut = timedOut ?: candidate
+                } catch (e: Exception) {
+                    Log.w(name, "$variant: ${e.javaClass.simpleName} ${candidate.substringBefore('?')}")
+                }
             }
         }
-        Log.w(name, "$variant: no playlist path answered, returning ${candidates.first().substringBefore('?')}")
-        return Resolved(candidates.first(), height)
+        val fallback = timedOut ?: return null.also { Log.w(name, "$variant: no playlist path answered") }
+        Log.w(name, "$variant: timed out, returning ${fallback.substringBefore('?')}")
+        return Resolved(fallback, height)
     }
 
     /**

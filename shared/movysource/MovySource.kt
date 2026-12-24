@@ -33,16 +33,17 @@ data class MovyLink(
 )
 
 /**
- * movy.sx's city-named stream resolvers, keyed by TMDB id. Their responses are encrypted with a short-lived seed
+ * movy.sc's city-named stream resolvers, keyed by TMDB id. Their responses are encrypted with a short-lived seed
  * (see [MovyDecoder]). Shared by the Movy and OmniStream plugins; [load]'s label names the links and log lines.
  */
 object MovySource {
-    const val SITE = "https://www.movy.sx"
+    const val SITE = "https://www.movy.sc"
     private const val STREAM_API = "https://api.wecollege.net"
     private const val SUBTITLE_API = "https://subtitles.vidy.st"
 
-    // The HLS CDNs reject playlists without the site's Referer.
-    private val siteHeaders = mapOf("Origin" to SITE, "Referer" to "$SITE/")
+    // The HLS CDNs reject playlists without the site's Referer; the resolvers answer 403 without Accept-Language.
+    private val siteHeaders =
+        mapOf("Origin" to SITE, "Referer" to "$SITE/", "Accept-Language" to "en-US,en;q=0.9")
 
     /** Resolvers in the site's picker order; the label is the audio language the site advertises. */
     private val servers = listOf(

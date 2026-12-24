@@ -99,7 +99,7 @@ class Sports4U : MainAPI() {
         val slug = Sports4UParser.slugOf(url) ?: throw ErrorLoadingException("Not a sports4u.st match URL: $url")
         val zone = TimeZone.getDefault()
         val event = cached?.events?.firstOrNull { it.slug == slug }
-            ?: Sports4UParser.event(app.get(Sports4UParser.eventUrl(slug), timeout = 20L).text)
+            ?: get(Sports4UParser.eventUrl(slug))?.let(Sports4UParser::event)
             ?: throw ErrorLoadingException("sports4u.st no longer lists this match")
         return newLiveStreamLoadResponse(event.name.orEmpty().trim(), Sports4UParser.pageUrl(slug), Sports4UParser.pageUrl(slug)) {
             posterUrl = Sports4UParser.poster(event)
@@ -116,7 +116,7 @@ class Sports4U : MainAPI() {
     ): Boolean {
         val slug = Sports4UParser.slugOf(data) ?: return false
         // Always ask again: feeds are assigned shortly before kickoff and their refs belong to the live slot.
-        val watch = Sports4UParser.watch(app.get(Sports4UParser.watchApiUrl(slug), timeout = 20L).text) ?: return false
+        val watch = get(Sports4UParser.watchApiUrl(slug))?.let(Sports4UParser::watch) ?: return false
         val feeds = Sports4UParser.feeds(watch).take(MAX_FEEDS)
         if (feeds.isEmpty()) {
             Log.i(name, "$slug: no feeds (pending=${watch.pending})")
@@ -164,12 +164,12 @@ class Sports4U : MainAPI() {
             val fetched = try {
                 coroutineScope {
                     val today = async { get(Sports4UParser.eventsUrl(Sports4UParser.day(now, 0, zone), tz)) }
-                    val tomorrow = async { runCatching { get(Sports4UParser.eventsUrl(Sports4UParser.day(now, 1, zone), tz)) }.getOrNull() }
-                    val live = async { runCatching { get(Sports4UParser.liveUrl(tz)) }.getOrNull() }
-                    val watchable = async { runCatching { get("${Sports4UParser.API}/events/watchable") }.getOrNull() }
-                    val popular = async { runCatching { get("${Sports4UParser.API}/events/popular") }.getOrNull() }
+                    val tomorrow = async { get(Sports4UParser.eventsUrl(Sports4UParser.day(now, 1, zone), tz)) }
+                    val live = async { get(Sports4UParser.liveUrl(tz)) }
+                    val watchable = async { get("${Sports4UParser.API}/events/watchable") }
+                    val popular = async { get("${Sports4UParser.API}/events/popular") }
                     val events = (live.await().orEmpty().let(Sports4UParser::events) +
-                        today.await().let(Sports4UParser::events) +
+                        today.await().orEmpty().let(Sports4UParser::events) +
                         tomorrow.await().orEmpty().let(Sports4UParser::events)).distinctBy { it.id }
                     Snapshot(
                         events,
@@ -194,7 +194,16 @@ class Sports4U : MainAPI() {
 
     private fun fresh(s: Snapshot) = System.currentTimeMillis() - s.fetchedAt < SNAPSHOT_TTL_MS
 
-    private suspend fun get(url: String): String = app.get(url, timeout = 25L).text
+    /** The body of an API answer, or null (logged) on an HTTP error or failed request, so one refused list costs only itself. */
+    private suspend fun get(url: String): String? = try {
+        val res = app.get(url, timeout = 25L)
+        if (res.isSuccessful) res.text else null.also { Log.w(name, "HTTP ${res.code} from $url") }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(name, "${e.javaClass.simpleName} ${e.message} from $url")
+        null
+    }
 
     companion object {
         private const val SNAPSHOT_TTL_MS = 45_000L

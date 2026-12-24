@@ -113,4 +113,62 @@ class AnimoTvSlashParserTest {
         assertEquals(720, AnimoTvSlashParser.qualityHeight("720p"))
         assertNull(AnimoTvSlashParser.qualityHeight(null))
     }
+
+    // --- Player pages and JSON, 2026-12-24 ---
+
+    @Test fun newPlayerUrlsAreToldFromTheBase64Ones() {
+        assertTrue(AnimoTvSlashParser.isPlayerPage("https://animotvslash.org/plyr-player/i-a466QK7Aqw"))
+        assertTrue(AnimoTvSlashParser.isPlayerPage("https://animotvslash.org/vidstack-player/i-Nqv885QJbc"))
+        assertFalse(AnimoTvSlashParser.isPlayerPage(options.first { it.server == "ANIMO-H" }.src))
+        assertEquals(
+            "https://player.animotv.ru/v/jZ04YQYEZL.json",
+            AnimoTvSlashParser.playerJsonUrl("https://player.animotv.ru/e/jZ04YQYEZL")
+        )
+        assertNull(AnimoTvSlashParser.playerJsonUrl(options.first { it.server == "ANIMO-P" }.src))
+    }
+
+    @Test fun playerPageCfgGivesSrcOrSources() {
+        val plyr = """var CFG = {
+          src           : "https:\/\/cdn.videas.fr\/v-medias\/s5\/hlsv1\/99\/82\/998296f4\/playlist.m3u8",
+          poster        : "https:\/\/cdn.videas.fr\/a.jpg",
+          vastFallbacks : [],
+        };
+        player.setup({ sources: [{ file: CFG.src, type: vtype }] });"""
+        assertEquals(
+            listOf(AnimoTvSlashParser.PlayerMedia("https://cdn.videas.fr/v-medias/s5/hlsv1/99/82/998296f4/playlist.m3u8")),
+            AnimoTvSlashParser.playerMedia(plyr)
+        )
+        val vidstack = """const CFG = {
+          src           : "https:\/\/cdn4.videas.fr\/7b47\/one-piece-episode-1180-mp4-source.mp4",
+          sources       : [{"src":"https:\/\/cdn4.videas.fr\/9991\/one-piece-episode-1180-mp4-480p.mp4","type":"video\/mp4","label":"480p"},{"src":"https:\/\/cdn4.videas.fr\/7b47\/one-piece-episode-1180-mp4-source.mp4","type":"video\/mp4","label":"1080p"}],
+          poster        : "",
+        };"""
+        assertEquals(
+            listOf(
+                AnimoTvSlashParser.PlayerMedia("https://cdn4.videas.fr/9991/one-piece-episode-1180-mp4-480p.mp4", "480p"),
+                AnimoTvSlashParser.PlayerMedia("https://cdn4.videas.fr/7b47/one-piece-episode-1180-mp4-source.mp4", "1080p"),
+            ),
+            AnimoTvSlashParser.playerMedia(vidstack)
+        )
+        assertTrue(AnimoTvSlashParser.playerMedia("<html></html>").isEmpty())
+    }
+
+    @Test fun mediaRefererIsThePlayerForGatedHosts() {
+        val player = "https://player.animotv.ru/"
+        assertEquals(player, AnimoTvSlashParser.mediaReferer("https://ia.animotvslash.ru/s/s1/ss/x/hls/master.m3u8"))
+        assertEquals(player, AnimoTvSlashParser.mediaReferer("https://cdn.videas.fr/v-medias/playlist.m3u8"))
+        assertEquals("", AnimoTvSlashParser.mediaReferer("https://rumble.com/hls-vod/MNV5b3KSu28/playlist.m3u8"))
+    }
+
+    @Test fun bestQualityComesFromTheMasterResolution() {
+        val master = """#EXTM3U
+#EXT-X-STREAM-INF:BANDWIDTH=3162500,RESOLUTION=1920x1080
+1080/index.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=819500,RESOLUTION=854x480
+480/index.m3u8
+"""
+        assertEquals(1080, AnimoStreamParser.bestQuality(master))
+        assertEquals(1080, AnimoStreamParser.bestQuality("#EXT-X-STREAM-INF:RESOLUTION=1920x800"))
+        assertNull(AnimoStreamParser.bestQuality("#EXTM3U\n#EXTINF:5,\nseg_0000.ico"))
+    }
 }

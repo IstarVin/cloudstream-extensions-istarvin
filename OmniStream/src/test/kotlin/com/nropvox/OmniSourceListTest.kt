@@ -23,8 +23,8 @@ class OmniSourceListTest {
     }
 
     @Test fun summaries() {
-        assertEquals("All 26 on", OmniSourceList.summary(26, 26))
-        assertEquals("3 of 26 on", OmniSourceList.summary(3, 26))
-        assertEquals("All off · nothing will play", OmniSourceList.summary(0, 26))
+        assertEquals("All 25 on", OmniSourceList.summary(25, 25))
+        assertEquals("3 of 25 on", OmniSourceList.summary(3, 25))
+        assertEquals("All off · nothing will play", OmniSourceList.summary(0, 25))
     }
 }
