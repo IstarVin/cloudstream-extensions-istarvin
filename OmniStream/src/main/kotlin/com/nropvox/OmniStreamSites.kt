@@ -339,7 +339,7 @@ internal object OmniStreamSites {
     private suspend fun onlyKDramaEntries(link: OmniLink) =
         cached("onlykdrama:${link.type}:${link.id}") {
             val doc = OnlyKDramaSource.search(link.title) ?: return@cached null
-            val hits = OnlyKDramaParser.cards(doc, OnlyKDramaSource.SITE).map { card ->
+            val hits = OnlyKDramaParser.cards(doc, OnlyKDramaSource.home).map { card ->
                 SiteHit(card.url, OnlyKDramaParser.cleanTitle(card.title), card.year, series = !card.movie, label = card.title)
             }
             val urls = OmniStreamParser.matches(hits, link.names, link.years, null, link.series, null)

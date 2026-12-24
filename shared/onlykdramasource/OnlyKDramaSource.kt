@@ -29,7 +29,8 @@ import java.util.concurrent.ConcurrentHashMap
  * OnlyKDrama and OmniStream plugins.
  */
 object OnlyKDramaSource {
-    const val SITE = "https://onlykdrama.love"
+    /** Only where to start: the site changes domain and redirects the old one, and [home] follows it. */
+    const val START = "https://onlykdrama.love"
     private const val XCLOUD_BUDGET_MS = 25_000L
 
     // Serialize browser solves across both hosts without clearing other providers' WebView cookies.
@@ -37,6 +38,12 @@ object OnlyKDramaSource {
     private val site = OnlyKDramaChallenged(browserLock)
     // XCloud's server list (xcloud1.lol) has its own challenge; its landing page and the R2 files have none.
     private val xcloud = OnlyKDramaChallenged(browserLock)
+
+    /** The site's address as of its last redirect. */
+    val home: String get() = current(START)
+
+    /** [url] on the domain its own has last redirected to. */
+    fun current(url: String): String = site.current(url)
 
     suspend fun get(url: String): NiceResponse = site.get(url)
 
@@ -51,7 +58,7 @@ object OnlyKDramaSource {
         } catch (e: ErrorLoadingException) {
             val type = if (OnlyKDramaParser.isMovie(url)) "movies" else "tvshows"
             val slug = URLEncoder.encode(URI(url).path.trimEnd('/').substringAfterLast('/'), "UTF-8")
-            val rest = site.get("$SITE/index.php?rest_route=/wp/v2/$type&slug=$slug&_fields=title,content")
+            val rest = site.get("$home/index.php?rest_route=/wp/v2/$type&slug=$slug&_fields=title,content")
             val post = rest.parsedSafe<Array<OkRestPost>>()?.firstOrNull() ?: throw e
             OnlyKDramaParser.restDocument(post, url) ?: throw e
         }
@@ -62,10 +69,10 @@ object OnlyKDramaSource {
      */
     suspend fun search(query: String, page: Int = 1): Document? {
         val q = URLEncoder.encode(query.trim(), "UTF-8")
-        if (page <= 1) return site.get("$SITE/?s=$q").let { r -> r.document.takeIf { r.code != 404 } }
-        val advanced = site.get("$SITE/advance-search/?q=$q&paged=$page")
-        if (advanced.code != 404 && OnlyKDramaParser.cards(advanced.document, SITE).isNotEmpty()) return advanced.document
-        val classic = site.get("$SITE/page/$page/?s=$q")
+        if (page <= 1) return site.get("$home/?s=$q").let { r -> r.document.takeIf { r.code != 404 } }
+        val advanced = site.get("$home/advance-search/?q=$q&paged=$page")
+        if (advanced.code != 404 && OnlyKDramaParser.cards(advanced.document, home).isNotEmpty()) return advanced.document
+        val classic = site.get("$home/page/$page/?s=$q")
         return classic.document.takeIf { classic.code != 404 }
     }
 
@@ -138,6 +145,8 @@ private class OnlyKDramaChallenged(private val browserLock: Mutex) {
     // must not discard clearance that still works on the archive, search or REST endpoints.
     fun headers(url: String): Map<String, String> = acceptedHeaders[URI(url).host] ?: browserHeaders(url)
 
+    fun current(url: String): String = OnlyKDramaParser.onHost(url, movedHosts[URI(url).host])
+
     private fun browserHeaders(url: String): Map<String, String> = buildMap {
         WebViewResolver.webViewUserAgent?.let { put("User-Agent", it) }
         browserCookies(url).takeIf { it.isNotBlank() }?.let { put("Cookie", it) }
@@ -145,7 +154,7 @@ private class OnlyKDramaChallenged(private val browserLock: Mutex) {
 
     suspend fun get(url: String, referer: String? = null): NiceResponse = lock.withLock {
         // Always try the requested path, even after a failed solve: REST/search may still be accessible.
-        val asked = OnlyKDramaParser.onHost(url, movedHosts[URI(url).host])
+        val asked = current(url)
         val response = request(asked, referer)
         // After a redirect the check, and the clearance that passes it, belong to the host it led to.
         val target = response.okhttpResponse.request.url.toString()

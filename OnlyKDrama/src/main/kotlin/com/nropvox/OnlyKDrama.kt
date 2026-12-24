@@ -34,7 +34,8 @@ import okhttp3.Credentials
  * requests and link resolving are in `shared/onlykdramasource`, shared with OmniStream.
  */
 class OnlyKDrama(private val sharedPref: SharedPreferences? = null) : MainAPI() {
-    override var mainUrl = OnlyKDramaSource.SITE
+    override var mainUrl = OnlyKDramaSource.START
+        get() = OnlyKDramaSource.current(field)
     override var name = "OnlyKDrama"
     override var lang = "en"
     override val hasMainPage = true
