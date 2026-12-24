@@ -3,6 +3,7 @@ package com.nropvox
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
+import java.net.URI
 
 /**
  * Pure parsing for the OnlyKDrama (WordPress + DooPlay) pages and the file-host pages its posts link to. Nothing here
@@ -21,6 +22,16 @@ object OnlyKDramaParser {
         val value = part.substringAfter('=', "").trim()
         if (name.isBlank() || value.isBlank()) null else name to value
     }.toMap()
+
+    /** [url] on [host], or as it is when [host] is null. */
+    fun onHost(url: String, host: String?): String =
+        if (host == null) url else url.replaceFirst("://" + URI(url).host, "://$host")
+
+    /** The host a site moved to: the one [landed] is on, when it is [asked]'s page on another domain. */
+    fun movedHost(asked: String, landed: String): String? {
+        val host = URI(landed).host ?: return null
+        return host.takeIf { it != URI(asked).host && URI(landed).path == URI(asked).path }
+    }
 
     /** A rejected cookie still in WebView storage must never end a fresh verification early. */
     fun freshClearance(header: String, rejected: String?): Boolean =

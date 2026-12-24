@@ -1,4 +1,4 @@
-version = 12
+version = 13
 
 cloudstream {
     authors = listOf("NropVox")
@@ -6,7 +6,7 @@ cloudstream {
     description = "Korean, Chinese, Japanese and Thai dramas and movies from OnlyKDrama, many dubbed in Hindi. Plays the site's HubCloud, XCloud, GDFlix and worker download links (MKV, 480p-2160p); TMBCloud and FilePress need a captcha and are skipped."
     status = 2
     tvTypes = listOf("AsianDrama", "Movie")
-    iconUrl = "https://www.google.com/s2/favicons?domain=onlykdrama.shop&sz=%size%"
+    iconUrl = "https://www.google.com/s2/favicons?domain=onlykdrama.love&sz=%size%"
 
     requiresResources = true
 }

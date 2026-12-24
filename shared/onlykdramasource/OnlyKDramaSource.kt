@@ -25,11 +25,11 @@ import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * The onlykdrama.shop requests behind its Cloudflare challenge and the file hosts its posts link to. Shared by the
+ * The onlykdrama.love requests behind its Cloudflare challenge and the file hosts its posts link to. Shared by the
  * OnlyKDrama and OmniStream plugins.
  */
 object OnlyKDramaSource {
-    const val SITE = "https://onlykdrama.shop"
+    const val SITE = "https://onlykdrama.love"
     private const val XCLOUD_BUDGET_MS = 25_000L
 
     // Serialize browser solves across both hosts without clearing other providers' WebView cookies.
@@ -131,6 +131,8 @@ private class OnlyKDramaChallenged(private val browserLock: Mutex) {
     private val solver = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var pendingSolve: Deferred<Unit>? = null
     private val acceptedHeaders = ConcurrentHashMap<String, Map<String, String>>()
+    // Old host to the one it redirects to. Saved titles keep the domain the site had when they were added.
+    private val movedHosts = ConcurrentHashMap<String, String>()
 
     // Keep the last working session while a stricter path tries another check. A failed browser solve
     // must not discard clearance that still works on the archive, search or REST endpoints.
@@ -143,9 +145,13 @@ private class OnlyKDramaChallenged(private val browserLock: Mutex) {
 
     suspend fun get(url: String, referer: String? = null): NiceResponse = lock.withLock {
         // Always try the requested path, even after a failed solve: REST/search may still be accessible.
-        val response = request(url, referer)
+        val asked = OnlyKDramaParser.onHost(url, movedHosts[URI(url).host])
+        val response = request(asked, referer)
+        // After a redirect the check, and the clearance that passes it, belong to the host it led to.
+        val target = response.okhttpResponse.request.url.toString()
+        OnlyKDramaParser.movedHost(asked, target)?.let { movedHosts[URI(url).host] = it }
         if (!challenged(response)) {
-            remember(url, response)
+            remember(target, response)
             return@withLock response
         }
         if (System.currentTimeMillis() < coldUntil) throw ErrorLoadingException(FAILED)
@@ -156,28 +162,28 @@ private class OnlyKDramaChallenged(private val browserLock: Mutex) {
             browserLock.withLock {
                 // CloudflareKiller reuses a stale cf_clearance indefinitely. Expire only this host's clearance,
                 // then let the browser actually visit the challenged URL with its default user agent.
-                val rejected = OnlyKDramaParser.cookies(browserCookies(url))["cf_clearance"]
-                expireClearance(url)
+                val rejected = OnlyKDramaParser.cookies(browserCookies(target))["cf_clearance"]
+                expireClearance(target)
                 WebViewResolver(
                     interceptUrl = Regex(".^"),
                     additionalUrls = listOf(Regex(".")),
                     userAgent = null,
                     useOkhttp = false,
                     timeout = 45_000L
-                ).resolveUsingWebView(url, referer = referer) {
-                    OnlyKDramaParser.freshClearance(browserCookies(url), rejected)
+                ).resolveUsingWebView(target, referer = referer) {
+                    OnlyKDramaParser.freshClearance(browserCookies(target), rejected)
                 }
             }
         }.also { pendingSolve = it }
         solve.await()
         // A cookie appearing is not proof of success: validate it using the same browser user agent.
-        val retried = request(url, referer, fresh = true)
+        val retried = request(target, referer, fresh = true)
         if (challenged(retried)) {
             coldUntil = System.currentTimeMillis() + 30_000L
             throw ErrorLoadingException(FAILED)
         }
         coldUntil = 0L
-        remember(url, retried)
+        remember(target, retried)
         retried
     }
 

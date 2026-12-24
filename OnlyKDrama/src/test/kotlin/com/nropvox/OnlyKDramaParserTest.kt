@@ -43,6 +43,17 @@ class OnlyKDramaParserTest {
         assertTrue(OnlyKDramaParser.freshClearance("cf_clearance=first", null))
     }
 
+    @Test fun aMovedSiteIsFollowedToItsNewDomain() {
+        val saved = "https://onlykdrama.shop/drama/100-days/?s=a%20b"
+        val now = "https://onlykdrama.love/drama/100-days/?s=a%20b"
+        assertEquals("onlykdrama.love", OnlyKDramaParser.movedHost(saved, now))
+        assertEquals(now, OnlyKDramaParser.onHost(saved, "onlykdrama.love"))
+        assertEquals(saved, OnlyKDramaParser.onHost(saved, null))
+        // The same host, or a redirect to some other page, is not a move.
+        assertNull(OnlyKDramaParser.movedHost(now, now))
+        assertNull(OnlyKDramaParser.movedHost(saved, "https://parked.example/"))
+    }
+
     @Test fun restFallbackKeepsTitleAndPlayableEpisodes() {
         val full = page("show-100-days.html")
         val content = full.selectFirst("div[itemprop=description]")!!.html()
