@@ -178,19 +178,9 @@ class Streamhihi : StreamWishExtractor() {
     override var mainUrl = "https://streamhihi.com"
 }
 
-class Javsw : StreamWishExtractor() {
-    override var mainUrl = "https://javsw.me"
-    override var name = "Javsw"
-}
-
 class VidhideVIP : VidHidePro() {
     override var mainUrl = "https://vidhidevip.com"
     override var name = "VidhideVIP"
-}
-
-class Javlion : VidHidePro() {
-    override var mainUrl = "https://javlion.xyz"
-    override var name = "Javlion"
 }
 
 class VidHidePro1 : VidHidePro() {
@@ -256,11 +246,6 @@ class Movearnpre : ExtractorApi() {
             callback = callback,
         )
     }
-}
-
-class JavVids : VidHidePro() {
-    override var name = "JavVids"
-    override var mainUrl = "https://jav-vids.xyz"
 }
 
 class Dintezuvio : VidHidePro() {
@@ -381,27 +366,6 @@ class LulusStream : ExtractorApi() {
     }
 }
 
-class Javclan : ExtractorApi() {
-    override val name = "Javclan"
-    override val mainUrl = "https://javclan.com"
-    override val requiresReferer = true
-    override suspend fun getUrl(url: String, referer: String?): List<ExtractorLink>? {
-        val res = app.get(url, referer = referer)
-        val script = res.document.selectFirst("script:containsData(sources)")?.data().toString()
-        Regex("file:\"(.*?)\"").find(script)?.groupValues?.get(1)?.let { link ->
-            return listOf(newExtractorLink(name, name, link, INFER_TYPE) {
-                this.referer = referer ?: ""
-            })
-        }
-        return null
-    }
-}
-
-class Javggvideo : Turboplayers() {
-    override val name = "Javgg Video"
-    override val mainUrl = "https://javggvideo.xyz"
-}
-
 class Swhoi : Filesim() {
     override var mainUrl = "https://swhoi.com"
     override var name = "Streamwish"
@@ -411,98 +375,9 @@ class MixDropis : MixDrop() {
     override var mainUrl = "https://mixdrop.is"
 }
 
-class Javmoon : Filesim() {
-    override var mainUrl = "https://javmoon.me"
-    override var name = "FileMoon"
-}
-
-
-class StbP2P : VidStack() {
-    override var mainUrl = "https://stb.strp2p.com"
-    override var name = "STBP2P"
-}
-
 class Playerupnone : VidStack() {
     override var mainUrl = "https://player.upn.one"
     override var name = "UPNP2P"
-}
-
-open class F4Stream : ExtractorApi() {
-    override val mainUrl = "https://f4stream.com"
-    override val name = "F4Stream"
-    override val requiresReferer = true
-
-    override suspend fun getUrl(
-        url: String,
-        referer: String?,
-        subtitleCallback: (SubtitleFile) -> Unit,
-        callback: (ExtractorLink) -> Unit
-    ) {
-        val page = app.get(url, referer = referer)
-        val apiPath = page.document.selectFirst("[data-player][data-api]")
-            ?.attr("data-api")?.takeIf { it.isNotBlank() } ?: return
-        val apiUrl = URI(page.url).resolve(apiPath).toString()
-        val separator = if (apiUrl.contains('?')) "&" else "?"
-        // The site's native HLS mode supplies a signed link suitable for external players.
-        val response = app.get(
-            "$apiUrl${separator}ab=0&n=1",
-            referer = page.url,
-            headers = mapOf("Accept" to "application/json")
-        ).parsedSafe<PlayResponse>() ?: return
-        val streamPath = response.url?.takeIf { it.isNotBlank() } ?: return
-        val streamUrl = URI(page.url).resolve(streamPath).toString()
-        val streamType = if (response.type == "hls") ExtractorLinkType.M3U8 else INFER_TYPE
-        callback(newExtractorLink(name, name, streamUrl, streamType) {
-            this.referer = page.url
-            this.quality = Qualities.Unknown.value
-        })
-    }
-
-    data class PlayResponse(
-        @JsonProperty("url") val url: String? = null,
-        @JsonProperty("type") val type: String? = null
-    )
-}
-
-class F4Scdn : F4Stream() {
-    override val mainUrl = "https://f4scdn.com"
-}
-
-open class Turtleviplay : ExtractorApi() {
-    override var name = "Turtleviplay"
-    override var mainUrl = "https://turtleviplay.xyz"
-    override val requiresReferer = true
-
-    override suspend fun getUrl(
-        url: String,
-        referer: String?,
-        subtitleCallback: (SubtitleFile) -> Unit,
-        callback: (ExtractorLink) -> Unit
-    ) {
-        val res = app.get(url, referer = referer).document
-        val m3u8 = res.selectFirst("#video_player")?.attr("data-hash") ?: return
-
-        callback(
-            newExtractorLink(
-                source = name,
-                name = name,
-                url = m3u8,
-                type = ExtractorLinkType.M3U8,
-            ) {
-                this.referer = url
-                this.quality = Qualities.Unknown.value
-                this.headers = mapOf(
-                    "Origin" to "https://turtleviplay.xyz",
-                    "Accept" to "*/*",
-                )
-            }
-        )
-    }
-}
-
-class Turboviplay : Turtleviplay() {
-    override var name = "Turboviplay"
-    override var mainUrl = "https://turboviplay.com"
 }
 
 class Emturbovid : ExtractorApi() {
@@ -576,102 +451,6 @@ class HLSProxy(
             referer = referer ?: mainUrl
         ).forEach(
             callback
-        )
-    }
-}
-
-/**
- * SupJav's FST server. Of the packed player's links only the relative `/stream/…/master.m3u8` (hls4) answers;
- * its segments are TikTok CDN "PNG" files, so the master goes straight to the player instead of generateM3u8.
- */
-class Fc2Stream : ExtractorApi() {
-    override val name = "FC2Stream"
-    override val mainUrl = "https://fc2stream.tv"
-    override val requiresReferer = false
-
-    override suspend fun getUrl(
-        url: String,
-        referer: String?,
-        subtitleCallback: (SubtitleFile) -> Unit,
-        callback: (ExtractorLink) -> Unit
-    ) {
-        val page = app.get(url, referer = referer)
-        val streamUrl = m3u8OrMasterRegex.findAll(getAndUnpack(page.text))
-            .map { URI(page.url).resolve(it.groupValues[1]).toString() }
-            .firstOrNull { it.contains("/stream/") && it.substringBefore('?').endsWith(".m3u8") } ?: return
-        callback(newExtractorLink(name, name, streamUrl, ExtractorLinkType.M3U8) {
-            this.referer = "$mainUrl/"
-            this.quality = Qualities.Unknown.value
-        })
-    }
-}
-
-/** SupJav's VAS server: a Vidara player. Without device/codecs hints the API answers with the h265 rendition. */
-class Vvaassjjav : Vidara() {
-    override val mainUrl = "https://vvaassjjav.xyz"
-}
-
-/** SupJav's EVS server (EarnVids). Its signed hls2 master plays; the hls3 master.txt host blocks. */
-class Evsishere : ExtractorApi() {
-    override val name = "EarnVids"
-    override val mainUrl = "https://evsishere.xyz"
-    override val requiresReferer = false
-
-    override suspend fun getUrl(
-        url: String,
-        referer: String?,
-        subtitleCallback: (SubtitleFile) -> Unit,
-        callback: (ExtractorLink) -> Unit
-    ) {
-        emitPackedM3u8(
-            source = name,
-            text = app.get(url, referer = referer).text,
-            referer = "$mainUrl/",
-            keep = { it.substringBefore('?').endsWith(".m3u8") },
-            callback = callback,
-        )
-    }
-}
-
-/** SupJav's LUC server: a LuluStream player whose packed jwplayer setup holds a signed master. */
-class Luminscdn : ExtractorApi() {
-    override val name = "LuluStream"
-    override val mainUrl = "https://luminscdn.xyz"
-    override val requiresReferer = false
-
-    override suspend fun getUrl(
-        url: String,
-        referer: String?,
-        subtitleCallback: (SubtitleFile) -> Unit,
-        callback: (ExtractorLink) -> Unit
-    ) {
-        emitPackedM3u8(
-            source = name,
-            text = app.get(url, referer = referer).text,
-            referer = "$mainUrl/",
-            keep = { it.substringBefore('?').endsWith(".m3u8") },
-            callback = callback,
-        )
-    }
-}
-
-class AsnWish : ExtractorApi() {
-    override val name = "AsnWish"
-    override val mainUrl = "https://asnwish.com"
-    override val requiresReferer = true
-
-    override suspend fun getUrl(
-        url: String,
-        referer: String?,
-        subtitleCallback: (SubtitleFile) -> Unit,
-        callback: (ExtractorLink) -> Unit
-    ) {
-        emitPackedM3u8(
-            source = name,
-            text = app.get(url, referer = referer).text,
-            referer = mainUrl,
-            keep = { !it.contains("?") },
-            callback = callback,
         )
     }
 }
