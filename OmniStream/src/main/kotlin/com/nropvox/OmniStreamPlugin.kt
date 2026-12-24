@@ -16,7 +16,7 @@ class OmniStreamPlugin : Plugin() {
          */
         const val SETTINGS_SCHEMA = """[
             {"file": "${OmniSettings.PREF_FILE}", "key": "${OmniSettings.PIXELDRAIN_API_KEY}", "type": "secret", "label": "Pixeldrain API key",
-             "help": "Sent with every Pixeldrain link. Without one, links play as an anonymous visitor."}
+             "help": "Sent with every Pixeldrain link. Without one, links play as an anonymous visitor."},${OmniSourceList.SCHEMA}
         ]"""
     }
 
@@ -51,4 +51,11 @@ internal object OmniSettings {
         set(value) {
             prefs?.edit { putString(PIXELDRAIN_API_KEY, value.trim()) }
         }
+
+    /** Whether the source called [name] is asked for links; every source is on until switched off. */
+    fun isEnabled(name: String): Boolean = prefs?.getBoolean(OmniSourceList.key(name), true) ?: true
+
+    fun setEnabled(names: List<String>, enabled: Boolean) {
+        prefs?.edit { names.forEach { putBoolean(OmniSourceList.key(it), enabled) } }
+    }
 }

@@ -93,24 +93,26 @@ internal object OmniStreamSites {
     /**
      * Started by `load`: the domains and every lookup that doesn't depend on the episode the user picks (a movie, a
      * show with one season, 4KHDHub's whole-show page), so the slow site sources start playing sooner.
+     * Sites the user switched off are left alone.
      */
     fun warm(link: OmniLink) {
         lookupScope.launch {
             domains()
             val single = if (!link.series) link else if (link.totalSeasons == 1) link.copy(season = 1) else null
-            listOfNotNull<suspend () -> Unit>(
-                { fourKHDHubFiles(link) },
-                { netMirrorTitles(link) },
+            val asian = link.kind == OmniStreamParser.KIND_ASIAN
+            listOfNotNull<Pair<String, suspend () -> Unit>>(
+                "4KHDHub" to { fourKHDHubFiles(link) },
+                "NetMirror" to { netMirrorTitles(link) },
                 // A show's search names the episode, so only the session is readied for it.
-                { if (link.series) MkvBaseSource.warm() else mkvBaseResults(link) },
-                single?.let { { vegamoviesPages(it) } },
-                single?.let { { moviesModSources(it) } },
-                single?.takeIf { it.kind == OmniStreamParser.KIND_ASIAN }?.let { { kissKHEpisodes(it) } },
-                single?.takeIf { it.kind == OmniStreamParser.KIND_ASIAN }?.let { { goPlayTitle(it) } },
-                single?.takeIf { it.kind == OmniStreamParser.KIND_ASIAN }?.let { { mkvDramaTitle(it) } },
+                "MkvBase" to { if (link.series) MkvBaseSource.warm() else mkvBaseResults(link) },
+                single?.let { "Vegamovies" to { vegamoviesPages(it) } },
+                single?.let { "MoviesMod" to { moviesModSources(it) } },
+                single?.takeIf { asian }?.let { "KissKH" to { kissKHEpisodes(it) } },
+                single?.takeIf { asian }?.let { "GoPlay" to { goPlayTitle(it) } },
+                single?.takeIf { asian }?.let { "MkvDrama" to { mkvDramaTitle(it) } },
                 // Kept for the whole show, and its Cloudflare check is best passed before the race starts.
-                link.takeIf { it.kind == OmniStreamParser.KIND_ASIAN }?.let { { onlyKDramaEntries(it) } },
-            ).forEach { launch { it() } }
+                link.takeIf { asian }?.let { "OnlyKDrama" to { onlyKDramaEntries(it) } },
+            ).filter { (site, _) -> OmniSettings.isEnabled(site) }.forEach { (_, lookup) -> launch { lookup() } }
         }
     }
 

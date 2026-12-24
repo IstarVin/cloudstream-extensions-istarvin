@@ -68,8 +68,13 @@ internal class OmniLinkRace(
         @Volatile var ms: Long? = null
     }
 
-    /** Links of the sources named in [unprobed] count without a probe: their URLs are single-use. */
-    suspend fun run(sources: List<Pair<String, OmniSource>>, unprobed: Set<String> = emptySet()): Boolean {
+    /**
+     * Runs those of [all] the user has left on ([OmniSettings.isEnabled]). Links of the sources named in [unprobed]
+     * count without a probe: their URLs are single-use.
+     */
+    suspend fun run(all: List<Pair<String, OmniSource>>, unprobed: Set<String> = emptySet()): Boolean {
+        val (sources, off) = all.partition { (label, _) -> OmniSettings.isEnabled(label) }
+        if (off.isNotEmpty()) Log.i(tag, "Switched off: ${off.joinToString { it.first }}")
         val started = System.currentTimeMillis()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         var finish = "all done"
