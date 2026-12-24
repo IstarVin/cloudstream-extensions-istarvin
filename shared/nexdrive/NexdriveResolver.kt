@@ -13,6 +13,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
+import java.io.IOException
 import java.net.URI
 
 /**
@@ -170,8 +171,16 @@ class NexdriveResolver(private val tag: String) {
 
     private suspend fun pixeldrain(url: String): String? {
         val id = NexdriveParser.pixeldrainId(url) ?: return null
-        val info = app.get("https://pixeldrain.com/api/file/$id/info", timeout = 15L).parsedSafe<PdInfo>()
-        return if (info?.canDownload == true) "https://pixeldrain.com/api/file/$id" else null
+        for (host in PIXELDRAIN_HOSTS) {
+            val info = try {
+                app.get("https://$host/api/file/$id/info", timeout = 15L).parsedSafe<PdInfo>()
+            } catch (e: IOException) {
+                Log.w(tag, "$host unreachable (${e.javaClass.simpleName})")
+                continue
+            }
+            return if (info?.canDownload == true) "https://$host/api/file/$id" else null
+        }
+        return null
     }
 
     // 10Gbps hops through two 302s and ends on a `dl.php?link=<file>` ad wrapper.
@@ -187,6 +196,8 @@ class NexdriveResolver(private val tag: String) {
 
     private companion object {
         val JSON = mapOf("Accept" to "application/json")
+        /** The same files on both. The mirror goes first: some DNS servers fail to resolve pixeldrain.com, after several seconds. */
+        val PIXELDRAIN_HOSTS = listOf("pixeldrain.dev", "pixeldrain.com")
         val VEGADROP_TRANSCODES = listOf("m37" to 1080, "m22" to 720, "m18" to 360)
     }
 }

@@ -50,8 +50,8 @@ internal class StreamCornerBridge(private val context: Context, private val orig
     private val playerUrl get() = "$origin/__cs/player.html"
 
     /** Posts one message (JSON object text without `requestId`) to the site's worker and returns its raw reply. */
-    suspend fun call(path: String, message: String, tokenField: String? = null): String {
-        val view = worker(path, tokenField)
+    suspend fun call(boot: SCBootstrap, message: String): String {
+        val view = worker(boot)
         val reply = CompletableDeferred<String>()
         var id = 0
         try {
@@ -63,17 +63,20 @@ internal class StreamCornerBridge(private val context: Context, private val orig
                 view.evaluateJavascript("csCall($id,$message)", null)
                 keepAlive()
             }
-            return withTimeout(CALL_TIMEOUT_MS) { reply.await() }
+            // Not withTimeout: its exception counts as a cancellation, which would take the whole home page down.
+            return withTimeoutOrNull(CALL_TIMEOUT_MS) { reply.await() }
+                ?: throw IllegalStateException("StreamCorner's worker didn't answer")
         } finally {
             pending.remove(id)
         }
     }
 
-    private suspend fun worker(path: String, tokenField: String?): WebView = setup.withLock {
+    private suspend fun worker(boot: SCBootstrap): WebView = setup.withLock {
+        val path = boot.workerPath
         worker?.takeIf { workerPath == path }?.let { return it }
         withContext(Dispatchers.Main) { dropWorker() }
         val ready = CompletableDeferred<Unit>()
-        val html = StreamCornerParser.bridgeHtml(path, tokenField)
+        val html = StreamCornerParser.bridgeHtml(path, boot.tokenField, boot.packer)
         val view = withContext(Dispatchers.Main) {
             newView(bridgeUrl, html, onRequest = null).apply {
                 addJavascriptInterface(Js(ready), "CsBridge")

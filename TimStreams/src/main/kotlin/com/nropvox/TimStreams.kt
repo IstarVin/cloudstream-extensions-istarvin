@@ -223,6 +223,7 @@ class TimStreams : MainAPI() {
             interceptUrl = TimStreamsParser.MASTER_SNIFF,
             userAgent = null,
             useOkhttp = false,
+            script = START_PLAYER,
             timeout = SNIFF_TIMEOUT_MS
         ).resolveUsingWebView(embed).first?.url?.toString() ?: return null
         Log.i(name, "sniffed ${master.substringBefore("/secure/")}/secure/…/${master.substringAfterLast('/')}")
@@ -249,6 +250,12 @@ class TimStreams : MainAPI() {
 
     companion object {
         private const val CATALOG_TTL_MS = 2 * 60_000L
+        /**
+         * The resolver's WebView doesn't allow autoplay, and the embed's JW Player asks for its playlist only once it
+         * starts. Evaluated on every request of the page, so it installs itself once.
+         */
+        private const val START_PLAYER = "window.__csPlay = window.__csPlay || setInterval(function () { try { var p = jwplayer(); " +
+            "if (p.getState() !== 'playing') { p.setMute(true); p.play(); } } catch (e) {} }, 500)"
         private const val SNIFF_TIMEOUT_MS = 30_000L
         private const val EMBED_BUDGET_MS = 40_000L
         private const val DEFAULT_QUALITY = 720

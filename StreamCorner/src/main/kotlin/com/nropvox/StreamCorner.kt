@@ -326,7 +326,7 @@ class StreamCorner internal constructor(
     private suspend fun list(session: Session, provider: StreamCornerParser.Provider): List<SCItem> {
         session.lists[provider.key]?.takeIf { fresh(it.second, LIST_TTL_MS) }?.let { return it.first }
         val boot = bootstrap(session)
-        val reply = session.bridge.call(boot.workerPath, StreamCornerParser.message("provider-list", provider, hosts(boot)), boot.tokenField)
+        val reply = ask(session, boot, StreamCornerParser.message("provider-list", provider, hosts(boot)))
         return StreamCornerParser.list(reply).also { session.lists[provider.key] = it to System.currentTimeMillis() }
     }
 
@@ -335,13 +335,23 @@ class StreamCorner internal constructor(
         if (!refresh) session.details[cacheKey]?.takeIf { fresh(it.second, DETAIL_TTL_MS) }?.let { return it.first }
         val boot = bootstrap(session)
         val reply = try {
-            session.bridge.call(boot.workerPath, StreamCornerParser.message("provider-detail", provider, hosts(boot), id), boot.tokenField)
+            ask(session, boot, StreamCornerParser.message("provider-detail", provider, hosts(boot), id))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             throw ErrorLoadingException(e.message ?: "StreamCorner request failed")
         }
         return StreamCornerParser.detail(reply).also { session.details[cacheKey] = it to System.currentTimeMillis() }
+    }
+
+    /** A failed call can mean the site has moved to a new build, so the next one reads its scripts again. */
+    private suspend fun ask(session: Session, boot: SCBootstrap, message: String): String = try {
+        session.bridge.call(boot, message)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        if (session.bootstrap?.first === boot) session.bootstrap = null
+        throw e
     }
 
     /** The site hands its worker five random data hosts per request; the worker falls back through them. */

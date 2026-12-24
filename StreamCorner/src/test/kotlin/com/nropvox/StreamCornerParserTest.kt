@@ -49,11 +49,15 @@ class StreamCornerParserTest {
         assertEquals("_665aab5c72d70c0c43e6c179", boot.tokenField)
     }
 
-    @Test fun dataModuleNamesRecursiveHandshake() {
-        val js = """const St=new URL("B8c7l7Ub.js",import.meta.url).href;const Ac="_a267f53310e72a20a1b501d3:recursive";"""
+    @Test fun sitePackerIsReused() {
+        val js = """const At=new URL("n1pQSn6-.js",import.meta.url).href;let ke=null,cc=0,pt=!1;const xe=new Map,uc="_261e9b965cd9f35189893226:graph";function lc(e){return{root:uc,nodes:Object.entries(e).map(([a,r],t)=>({id:t,key:a,value:r}))}}let sr;function yt(e){return lc({...e,_261e9b965cd9f35189893226:sr})}"""
         val boot = StreamCornerParser.bootstrap(js)!!
-        assertEquals("_a267f53310e72a20a1b501d3:recursive", boot.tokenField)
-        assertTrue(StreamCornerParser.bridgeHtml(boot.workerPath, boot.tokenField).contains("tree: tree(Object.entries(msg))"))
+        assertEquals("/assets/n1pQSn6-.js", boot.workerPath)
+        assertEquals("_261e9b965cd9f35189893226", boot.tokenField)
+        assertEquals("""const uc="_261e9b965cd9f35189893226:graph";function lc(e){return{root:uc,nodes:Object.entries(e).map(([a,r],t)=>({id:t,key:a,value:r}))}}
+const pack = lc;""", boot.packer)
+        assertTrue(StreamCornerParser.bridgeHtml(boot.workerPath, boot.tokenField, boot.packer).contains("const pack = lc;"))
+        assertTrue(StreamCornerParser.bridgeHtml(boot.workerPath, boot.tokenField).contains("const pack = null;"))
     }
 
     @Test fun messagesMatchTheSite() {
