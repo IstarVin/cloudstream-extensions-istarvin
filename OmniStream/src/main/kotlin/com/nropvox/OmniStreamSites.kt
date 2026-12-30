@@ -58,7 +58,7 @@ internal object OmniStreamSites {
      * Points the site sources at the domains the list names, at most once an hour; every source waits for the same
      * request. A source keeps its built-in domain when the list can't be read or has no usable entry for it.
      */
-    private suspend fun domains() {
+    internal suspend fun domains() {
         if (System.currentTimeMillis() - domainsRead < DOMAINS_TTL_MS) return
         domainsLock.withLock {
             if (System.currentTimeMillis() - domainsRead < DOMAINS_TTL_MS) return

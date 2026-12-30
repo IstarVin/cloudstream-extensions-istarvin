@@ -423,4 +423,34 @@ class OmniStreamParserTest {
         assertFalse(bad.valid)
         assertFalse(OmniStreamParser.pixeldrainKeyCheck(500, "<html>").valid)
     }
+
+    // --- Quality badges and TMDB details ---
+
+    private fun card(title: String, year: Int?, series: Boolean, quality: String?) =
+        FkCard("https://4khdhub.lol/$title-$year", title, null, year, series, false, quality)
+
+    @Test fun cardQualityNeedsNameKindAndYear() {
+        val cards = listOf(card("Dune", 1984, false, "BluRay"), card("Dune", 2021, false, "4K"), card("Dark", 2017, true, "1080p"))
+        assertEquals("4K", OmniStreamParser.cardQuality(cards, listOf("Dune"), 2021, series = false))
+        assertEquals("BluRay", OmniStreamParser.cardQuality(cards, listOf("Dune"), 1984, series = false))
+        // A 2020 short of the same name is not the 2021 film.
+        assertNull(OmniStreamParser.cardQuality(cards, listOf("Dune"), 2020, series = false))
+        assertEquals("1080p", OmniStreamParser.cardQuality(cards, listOf("Dark"), 2017, series = true))
+        assertNull(OmniStreamParser.cardQuality(cards, listOf("Dark"), 2017, series = false))
+        assertNull(OmniStreamParser.cardQuality(cards, listOf("Dune"), 2000, series = false))
+        assertNull(OmniStreamParser.cardQuality(cards, listOf("Dune"), null, series = false))
+    }
+
+    @Test fun logoAndCertification() {
+        val movie = OmniTmdbDetails(
+            id = 1,
+            images = OmniTmdbImages(listOf(OmniTmdbLogo("/a.svg", "en"), OmniTmdbLogo("/b.png", null), OmniTmdbLogo("/c.png", "en"))),
+            releaseDates = OmniTmdbReleases(listOf(OmniTmdbCountryReleases("US", listOf(OmniTmdbRelease(""), OmniTmdbRelease("PG-13"))))),
+        )
+        assertEquals("/c.png", OmniStreamParser.logoPath(movie))
+        assertEquals("PG-13", OmniStreamParser.certification(movie))
+        val show = OmniTmdbDetails(id = 2, contentRatings = OmniTmdbRatings(listOf(OmniTmdbRating("IN", "A"))))
+        assertNull(OmniStreamParser.logoPath(show))
+        assertEquals("A", OmniStreamParser.certification(show))
+    }
 }

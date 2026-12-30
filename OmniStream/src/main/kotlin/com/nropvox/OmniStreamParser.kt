@@ -137,7 +137,10 @@ object OmniStreamParser {
     /** What ani.zip knows of an AniList entry: its TMDB and IMDb ids (often missing for new seasons) and its episodes. */
     data class AniZip(val tmdbId: Int?, val imdbId: String?, val episodes: Map<Int, AniZipEpisode>)
 
-    data class AniZipEpisode(val title: String?, val image: String?, val overview: String?, val airDate: String?, val runtime: Int?)
+    data class AniZipEpisode(
+        val title: String?, val image: String?, val overview: String?, val airDate: String?, val runtime: Int?,
+        val rating: Double? = null,
+    )
 
     private fun com.fasterxml.jackson.databind.JsonNode.text(): String? =
         takeIf { it.isTextual || it.isNumber }?.asText()?.trim()?.takeIf { it.isNotEmpty() }
@@ -156,6 +159,7 @@ object OmniStreamParser {
                 overview = node.get("overview")?.text() ?: node.get("summary")?.text(),
                 airDate = node.get("airDate")?.text() ?: node.get("airdate")?.text(),
                 runtime = node.get("runtime")?.takeIf { it.isNumber }?.asInt()?.takeIf { it > 0 },
+                rating = node.get("rating")?.text()?.toDoubleOrNull()?.takeIf { it > 0 },
             )
         }?.toMap().orEmpty()
         return AniZip(
@@ -257,6 +261,34 @@ object OmniStreamParser {
         val height = match.groupValues[2].toIntOrNull() ?: return@mapNotNull null
         heights.firstOrNull { (w, h) -> width >= w * 9 / 10 || height >= h * 9 / 10 }?.second ?: 144
     }.maxOrNull()
+
+    // --- TMDB details ---
+
+    /** An English logo, else one without a language. The app cannot draw SVG. */
+    fun logoPath(details: OmniTmdbDetails): String? {
+        val logos = details.images?.logos.orEmpty().filter { it.filePath?.endsWith(".svg", ignoreCase = true) == false }
+        return (logos.firstOrNull { it.language == "en" } ?: logos.firstOrNull { it.language == null })?.filePath
+    }
+
+    /** US certification of a movie or series (`PG-13`, `TV-MA`), else India's. */
+    fun certification(details: OmniTmdbDetails): String? = listOf("US", "IN").firstNotNullOfOrNull { country ->
+        val movie = details.releaseDates?.results.orEmpty().filter { it.country == country }
+            .flatMap { it.releases.orEmpty() }.mapNotNull { it.certification }
+        val series = details.contentRatings?.results.orEmpty().filter { it.country == country }.mapNotNull { it.rating }
+        (movie + series).firstOrNull { it.isNotBlank() }
+    }
+
+    // --- Quality badges ---
+
+    /**
+     * The quality of the 4KHDHub card that is this title: same name, kind and year. No year of slack here, unlike
+     * [yearMatches]: it put Dune (2021)'s badge on a 2020 short of the same name, and the site dates cards as TMDB does.
+     */
+    fun cardQuality(cards: Collection<FkCard>, names: List<String>, year: Int?, series: Boolean): String? {
+        if (year == null) return null
+        return cards.firstOrNull { it.year == year && it.series == series && it.quality != null && sameTitle(it.title, names) }
+            ?.quality
+    }
 
     // --- Title-searched sites ---
 

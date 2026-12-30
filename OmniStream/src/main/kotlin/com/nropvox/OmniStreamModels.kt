@@ -39,6 +39,8 @@ data class OmniTmdbItem(
     @JsonProperty("release_date") val releaseDate: String? = null,
     @JsonProperty("first_air_date") val firstAirDate: String? = null,
     @JsonProperty("vote_average") val voteAverage: Double? = null,
+    @JsonProperty("original_title") val originalTitle: String? = null,
+    @JsonProperty("original_name") val originalName: String? = null,
     @JsonProperty("genre_ids") val genreIds: List<Int>? = null,
     @JsonProperty("origin_country") val originCountry: List<String>? = null,
     @JsonProperty("original_language") val originalLanguage: String? = null,
@@ -70,6 +72,43 @@ data class OmniTmdbDetails(
     @JsonProperty("credits") val credits: OmniTmdbCredits? = null,
     @JsonProperty("recommendations") val recommendations: OmniTmdbPage? = null,
     @JsonProperty("videos") val videos: OmniTmdbVideos? = null,
+    /** Series only: `credits` of a series lists just its latest season's regulars. */
+    @JsonProperty("aggregate_credits") val aggregateCredits: OmniTmdbCredits? = null,
+    @JsonProperty("images") val images: OmniTmdbImages? = null,
+    /** Movies only. */
+    @JsonProperty("release_dates") val releaseDates: OmniTmdbReleases? = null,
+    /** Series only. */
+    @JsonProperty("content_ratings") val contentRatings: OmniTmdbRatings? = null,
+)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class OmniTmdbImages(@JsonProperty("logos") val logos: List<OmniTmdbLogo>? = null)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class OmniTmdbLogo(
+    @JsonProperty("file_path") val filePath: String? = null,
+    @JsonProperty("iso_639_1") val language: String? = null,
+)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class OmniTmdbReleases(@JsonProperty("results") val results: List<OmniTmdbCountryReleases>? = null)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class OmniTmdbCountryReleases(
+    @JsonProperty("iso_3166_1") val country: String? = null,
+    @JsonProperty("release_dates") val releases: List<OmniTmdbRelease>? = null,
+)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class OmniTmdbRelease(@JsonProperty("certification") val certification: String? = null)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class OmniTmdbRatings(@JsonProperty("results") val results: List<OmniTmdbRating>? = null)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class OmniTmdbRating(
+    @JsonProperty("iso_3166_1") val country: String? = null,
+    @JsonProperty("rating") val rating: String? = null,
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -86,7 +125,12 @@ data class OmniTmdbCast(
     @JsonProperty("name") val name: String? = null,
     @JsonProperty("character") val character: String? = null,
     @JsonProperty("profile_path") val profilePath: String? = null,
+    /** In `aggregate_credits`, which has these instead of [character]. */
+    @JsonProperty("roles") val roles: List<OmniTmdbRole>? = null,
 )
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class OmniTmdbRole(@JsonProperty("character") val character: String? = null)
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class OmniTmdbVideos(@JsonProperty("results") val results: List<OmniTmdbVideo>? = null)

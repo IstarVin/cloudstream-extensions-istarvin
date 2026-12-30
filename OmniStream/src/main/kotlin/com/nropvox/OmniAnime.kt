@@ -86,26 +86,33 @@ class OmniAnime : MainAPI() {
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         val result = page(rowFilters(request.data), page)
-        val items = result?.media.orEmpty().mapNotNull { it.toSearchResponse() }
+        val cards = OmniQuality.known()
+        val items = result?.media.orEmpty().mapNotNull { it.toSearchResponse(cards) }
         return newHomePageResponse(HomePageList(request.name, items), hasNext = result?.pageInfo?.hasNextPage == true)
     }
 
     override suspend fun quickSearch(query: String): List<SearchResponse> = search(query, 1).items
 
-    override suspend fun search(query: String, page: Int): SearchResponseList {
+    override suspend fun search(query: String, page: Int): SearchResponseList = coroutineScope {
+        val cards = async { OmniQuality.search(query) }
         val result = page(mapOf("search" to query.trim(), "sort" to listOf("SEARCH_MATCH")), page)
-        return newSearchResponseList(result?.media.orEmpty().mapNotNull { it.toSearchResponse() }, hasNext = result?.pageInfo?.hasNextPage == true)
+        val found = cards.await()
+        val items = result?.media.orEmpty().mapNotNull { it.toSearchResponse(found) }
+        newSearchResponseList(items, hasNext = result?.pageInfo?.hasNextPage == true)
     }
 
     private fun OmniAniMedia.displayTitle() = title?.english?.takeIf { it.isNotBlank() } ?: title?.romaji ?: title?.native
 
-    private fun OmniAniMedia.toSearchResponse(): SearchResponse? {
+    private fun OmniAniMedia.toSearchResponse(cards: Collection<FkCard>): SearchResponse? {
         val id = id ?: return null
         val title = displayTitle() ?: return null
+        val names = listOfNotNull(this.title?.english, this.title?.romaji)
+        val quality = OmniStreamParser.cardQuality(cards, names, startDate?.year, series = format != "MOVIE")
         return newAnimeSearchResponse(title, "$mainUrl/anime/$id", tvType(format)) {
             posterUrl = coverImage?.extraLarge ?: coverImage?.large
             year = startDate?.year
             score = Score.from100(averageScore)
+            this.quality = FourKHDHubSource.searchQuality(quality)
         }
     }
 
@@ -123,6 +130,8 @@ class OmniAnime : MainAPI() {
             anime to zip.await()
         }
         if (anime == null) return null
+        // AniList has no logos or certifications; TMDB has both for the show ani.zip maps this entry to.
+        val tmdb = zip?.tmdbId?.let { tmdbId -> tmdbExtras(if (anime.format == "MOVIE") "movie" else "tv", tmdbId) }
         val title = anime.displayTitle() ?: return null
         val titles = (listOfNotNull(anime.title?.english, anime.title?.romaji) + anime.synonyms.orEmpty().filter { it.all(Char::isLatin) })
             .filter { it.isNotBlank() }.distinct()
@@ -150,6 +159,7 @@ class OmniAnime : MainAPI() {
                     description = info?.overview
                     posterUrl = info?.image
                     runTime = info?.runtime
+                    score = info?.rating?.let { Score.from10(it) }
                     addDate(info?.airDate)
                 }
             }
@@ -169,9 +179,12 @@ class OmniAnime : MainAPI() {
                 addEpisodes(DubStatus.Subbed, episodes)
             }
         }
+        val cards = OmniQuality.cached()
         return load.apply {
             posterUrl = anime.coverImage?.extraLarge ?: anime.coverImage?.large
-            backgroundPosterUrl = anime.bannerImage
+            backgroundPosterUrl = anime.bannerImage ?: tmdb?.backdropPath?.let { "$IMAGES/original$it" }
+            logoUrl = tmdb?.let(OmniStreamParser::logoPath)?.let { "$IMAGES/w500$it" }
+            contentRating = tmdb?.let(OmniStreamParser::certification)
             plot = ReanimeParser.plainText(anime.description)
             year = anime.seasonYear ?: anime.startDate?.year
             tags = anime.genres
@@ -183,13 +196,19 @@ class OmniAnime : MainAPI() {
                 anime.recommendations?.nodes.orEmpty().mapNotNull { it.media })
                 .filter { it.id != id }
                 .distinctBy { it.id }
-                .mapNotNull { it.toSearchResponse() }
+                .mapNotNull { it.toSearchResponse(cards) }
             addAniListId(id)
             addMalId(anime.idMal)
             addImdbId(zip?.imdbId)
             addTMDbId(zip?.tmdbId?.toString())
             anime.trailer?.takeIf { it.site == "youtube" }?.id?.let { addTrailer("https://www.youtube.com/watch?v=$it") }
         }
+    }
+
+    private suspend fun tmdbExtras(type: String, id: Int): OmniTmdbDetails? {
+        val ratings = if (type == "tv") "content_ratings" else "release_dates"
+        return OmniTmdb.get("$type/$id?append_to_response=images,$ratings&include_image_language=en,null")
+            ?.let { tryParseJson<OmniTmdbDetails>(it) }
     }
 
     private fun OmniAniCharacterEdge.toActorData(): ActorData? {
@@ -221,6 +240,7 @@ class OmniAnime : MainAPI() {
 
     companion object {
         private const val ANILIST = "https://graphql.anilist.co"
+        private const val IMAGES = "https://image.tmdb.org/t/p"
 
         private const val CARD = "id idMal type format status episodes averageScore " +
             "title { romaji english native } coverImage { extraLarge large } startDate { year month day }"
