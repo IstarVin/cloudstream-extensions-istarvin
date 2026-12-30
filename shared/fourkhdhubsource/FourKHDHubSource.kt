@@ -8,7 +8,6 @@ import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.Qualities
 import com.lagradost.cloudstream3.utils.newExtractorLink
-import kotlinx.coroutines.withTimeoutOrNull
 import java.net.URLEncoder
 import java.util.Collections
 
@@ -65,30 +64,17 @@ object FourKHDHubSource {
         }
     }
 
-    /** Whether [url] serves its first byte. */
-    private suspend fun answers(tag: String, url: String): Boolean = withTimeoutOrNull(PROBE_MS) {
-        safely(tag, "probe") { noFollow(url, headers = mapOf("Range" to "bytes=0-0"), timeout = PROBE_MS / 1000).code in 200..299 }
-    } == true
-
-    private const val PROBE_MS = 8_000L
-
     /**
      * Download-only links (see [NexdriveSink]) play from the start but cannot seek. Those rank as Unknown quality
      * under their own source name so every stream is picked first.
      */
     private class Sink(private val name: String, private val callback: (ExtractorLink) -> Unit) {
-        private val seen = Collections.synchronizedSet(HashSet<String>())
+        private val emitted = Collections.synchronizedSet(HashSet<String>())
 
-        @Volatile
-        private var emitted = false
-
-        fun isNotEmpty() = emitted
+        fun isNotEmpty() = emitted.isNotEmpty()
 
         suspend fun add(file: FkFile, host: String, url: String, streamable: Boolean) {
-            if (!seen.add(url)) return
-            // HubCloud keeps listing FSL mirrors its storage refuses (401), which would fail in the player.
-            if ("FSL" in host && !answers(name, url)) return
-            emitted = true
+            if (!emitted.add(url)) return
             val kind = if (streamable) "Stream" else "Download"
             val source = if (streamable) name else "$name Download"
             val label = listOfNotNull(host, FourKHDHubParser.tags(file.name).ifBlank { null }, file.size).joinToString(" · ")
