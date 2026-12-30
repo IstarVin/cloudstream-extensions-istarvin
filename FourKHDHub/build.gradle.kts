@@ -1,9 +1,9 @@
-version = 8
+version = 9
 
 cloudstream {
     authors = listOf("NropVox")
     language = "en"
-    description = "4K and 1080p WEB-DL/BluRay movies, series and anime from 4KHDHub, many with Hindi audio. Streams HubCloud FSL mirrors; 10Gbps as download-only links."
+    description = "4K and 1080p WEB-DL/BluRay movies, series and anime from 4KHDHub, many with Hindi audio. Streams HubCloud Pixeldrain and FSL mirrors; 10Gbps as download-only links."
     status = 1
     tvTypes = listOf("Movie", "TvSeries", "Anime")
     iconUrl = "https://www.google.com/s2/favicons?domain=4khdhub.lol&sz=%size%"

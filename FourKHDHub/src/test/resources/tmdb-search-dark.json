@@ -1,0 +1,98 @@
+{
+ "page": 1,
+ "results": [
+  {
+   "adult": false,
+   "backdrop_path": "/3jDXL4Xvj3AzDOF6UH1xeyHW8MH.jpg",
+   "genre_ids": [
+    80,
+    18,
+    10765,
+    9648
+   ],
+   "id": 70523,
+   "origin_country": [
+    "DE"
+   ],
+   "original_language": "de",
+   "original_name": "Dark",
+   "overview": "A missing child sets four families on a frantic hunt for answers as they unearth a mind-bending mystery that spans three generations.",
+   "popularity": 62.134,
+   "poster_path": "/wiiyc3m6HKaQhFBYeuM7ySCNQsG.jpg",
+   "first_air_date": "2017-12-01",
+   "softcore": false,
+   "name": "Dark",
+   "vote_average": 8.43,
+   "vote_count": 8123
+  },
+  {
+   "adult": false,
+   "backdrop_path": "/5smOOq21Gsk89Y9qUgigYhkFfok.jpg",
+   "genre_ids": [
+    10766,
+    18
+   ],
+   "id": 71342,
+   "origin_country": [
+    "BR"
+   ],
+   "original_language": "pt",
+   "original_name": "Os Dias Eram Assim",
+   "overview": "In 1970, with the conflicts in Brazil due to political repression from the military dictatorship as a background, the inquisitive student Alice and the idealistic doctor Renato fall deeply in love. Their worlds are joined by passion, but they are kept apart for many years by family feuds and a country facing a turmoil that affects lives and dreams.",
+   "popularity": 6.0352,
+   "poster_path": "/hta3ixoUMOiIboSXfGKZjvoofEn.jpg",
+   "first_air_date": "2017-04-17",
+   "softcore": false,
+   "name": "Dark Days",
+   "vote_average": 6.955,
+   "vote_count": 11
+  },
+  {
+   "adult": false,
+   "backdrop_path": "/sb68JRR5x9Rd9pjT7qcm4PJIpfH.jpg",
+   "genre_ids": [
+    80,
+    18
+   ],
+   "id": 72785,
+   "origin_country": [
+    "GB"
+   ],
+   "original_language": "en",
+   "original_name": "In the Dark",
+   "overview": "DI Helen Weeks grapples with pregnancy as she undertakes a very personal abduction case.",
+   "popularity": 5.6888,
+   "poster_path": "/ecUKYm6Pf8dEHk2IZiNaLtbprRQ.jpg",
+   "first_air_date": "2017-07-11",
+   "softcore": false,
+   "name": "In the Dark",
+   "vote_average": 6.3,
+   "vote_count": 56
+  },
+  {
+   "adult": false,
+   "backdrop_path": "/yxVdtWCYsj21knORw7mwD29NdCe.jpg",
+   "genre_ids": [
+    99,
+    80,
+    10764
+   ],
+   "id": 74461,
+   "origin_country": [
+    "GB"
+   ],
+   "original_language": "en",
+   "original_name": "Louis Theroux: Dark States",
+   "overview": "Louis Theroux visits three American cities and examines a uniquely devastating human crisis in each - heroin addiction, sex trafficking and murder.",
+   "popularity": 1.0077,
+   "poster_path": "/5MtTgKvrwzGokzLMjlevkGEpcLA.jpg",
+   "first_air_date": "2017-10-08",
+   "softcore": false,
+   "name": "Louis Theroux: Dark States",
+   "vote_average": 7.19,
+   "vote_count": 21
+  }
+ ],
+ "total_pages": 1,
+ "total_results": 15
+}

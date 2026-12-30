@@ -11,6 +11,9 @@ object FourKHDHubParser {
     private val seriesUrl = Regex("""-series-\d+/?$""")
     private val year = Regex("""\b(19|20)\d{2}\b""")
     private val titleYear = Regex("""\s*\((\d{4})\)\s*$""")
+    // A card carries several; the first of these it has is its label.
+    private val qualityBadges = listOf("badge-4k" to "4K", "badge-bd" to "BluRay", "badge-fhd" to "1080p")
+    private val headingYear = Regex("""\((\d{4})\)""")
     private val seasonNumber = Regex("""S(\d+)""", RegexOption.IGNORE_CASE)
     private val episodeNumber = Regex("""Episode-?\s*(\d+)""", RegexOption.IGNORE_CASE)
     private val actor = Regex("""\s*([^,(]+?)\s*\(([^)]*)\)""")
@@ -56,6 +59,8 @@ object FourKHDHubParser {
             year = year.find(meta)?.value?.toIntOrNull(),
             series = isSeries(url),
             anime = formats.any { it.equals("Anime", ignoreCase = true) },
+            quality = qualityBadges.firstOrNull { a.selectFirst(".quality-badge.${it.first}") != null }?.second
+                ?: listOf("BluRay", "WEB-DL", "1080p").firstOrNull { wanted -> formats.any { it.equals(wanted, ignoreCase = true) } },
         )
     }
 
@@ -73,8 +78,11 @@ object FourKHDHubParser {
         label to value
     }.toMap()
 
+    /** From the heading; series headings have none, their `og:title` is `Dark (2017) - 4K-HDHub`. */
     fun year(doc: Document): Int? =
         doc.selectFirst("h1.page-title")?.cleanText()?.let { titleYear.find(it)?.groupValues?.get(1)?.toIntOrNull() }
+            ?: doc.selectFirst("meta[property=og:title]")?.attr("content")
+                ?.let { headingYear.find(it)?.groupValues?.get(1)?.toIntOrNull() }
             ?: metadata(doc)["Release"]?.let { year.find(it)?.value?.toIntOrNull() }
 
     fun plot(doc: Document): String? = doc.selectFirst(".content-main p.mt-4")?.cleanText()?.takeIf { it.isNotBlank() }

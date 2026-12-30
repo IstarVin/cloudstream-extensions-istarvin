@@ -1,0 +1,37 @@
+{
+ "id": 70523,
+ "season/1": {
+  "episodes": [
+   {
+    "air_date": "2017-12-01",
+    "episode_number": 1,
+    "episode_type": "standard",
+    "id": 1279454,
+    "name": "Secrets",
+    "overview": "In 2019, a local boy's disappearance stokes fear in the residents of Winden, a small German town with a strange and tragic history.",
+    "production_code": "",
+    "runtime": 52,
+    "season_number": 1,
+    "show_id": 70523,
+    "still_path": "/ljQC5U5Ag86vRylCR5gmf78fVaS.jpg",
+    "vote_average": 7.901,
+    "vote_count": 181
+   },
+   {
+    "air_date": "2017-12-01",
+    "episode_number": 2,
+    "episode_type": "standard",
+    "id": 1375781,
+    "name": "Lies",
+    "overview": "When a grim discovery leaves the police baffled, Ulrich seeks a search warrant for the power plant. A mysterious stranger checks into the hotel.",
+    "production_code": "",
+    "runtime": 45,
+    "season_number": 1,
+    "show_id": 70523,
+    "still_path": "/i7NXQRH81D5OlSn3oG9kSbIhIHA.jpg",
+    "vote_average": 7.794,
+    "vote_count": 136
+   }
+  ]
+ }
+}

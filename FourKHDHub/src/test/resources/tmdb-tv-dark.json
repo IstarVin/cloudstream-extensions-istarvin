@@ -1,0 +1,377 @@
+{
+ "adult": false,
+ "backdrop_path": "/3jDXL4Xvj3AzDOF6UH1xeyHW8MH.jpg",
+ "episode_run_time": [],
+ "first_air_date": "2017-12-01",
+ "genres": [
+  {
+   "id": 80,
+   "name": "Crime"
+  },
+  {
+   "id": 18,
+   "name": "Drama"
+  },
+  {
+   "id": 10765,
+   "name": "Sci-Fi & Fantasy"
+  },
+  {
+   "id": 9648,
+   "name": "Mystery"
+  }
+ ],
+ "homepage": "https://www.netflix.com/title/80100172",
+ "id": 70523,
+ "in_production": false,
+ "languages": [
+  "de"
+ ],
+ "last_air_date": "2020-06-27",
+ "name": "Dark",
+ "next_episode_to_air": null,
+ "number_of_episodes": 26,
+ "number_of_seasons": 3,
+ "origin_country": [
+  "DE"
+ ],
+ "original_language": "de",
+ "original_name": "Dark",
+ "overview": "A missing child sets four families on a frantic hunt for answers as they unearth a mind-bending mystery that spans three generations.",
+ "popularity": 62.134,
+ "poster_path": "/wiiyc3m6HKaQhFBYeuM7ySCNQsG.jpg",
+ "production_countries": [
+  {
+   "iso_3166_1": "DE",
+   "name": "Germany"
+  }
+ ],
+ "softcore": false,
+ "spoken_languages": [
+  {
+   "english_name": "German",
+   "iso_639_1": "de",
+   "name": "Deutsch"
+  }
+ ],
+ "status": "Ended",
+ "tagline": "Everything is connected.",
+ "type": "Scripted",
+ "vote_average": 8.43,
+ "vote_count": 8122,
+ "aggregate_credits": {
+  "cast": [
+   {
+    "adult": false,
+    "gender": 2,
+    "id": 1037348,
+    "known_for_department": "Acting",
+    "name": "Louis Hofmann",
+    "original_name": "Louis Hofmann",
+    "popularity": 3.0222,
+    "profile_path": "/m3Mo38afbKmy9EOsfmUagvTFM9q.jpg",
+    "total_episode_count": 26,
+    "order": 0,
+    "roles": [
+     {
+      "credit_id": "5f90a7af278d8a003a35fdaa",
+      "character": "Jonas Kahnwald",
+      "episode_count": 26
+     }
+    ]
+   },
+   {
+    "adult": false,
+    "gender": 1,
+    "id": 142660,
+    "known_for_department": "Acting",
+    "name": "Lisa Vicari",
+    "original_name": "Lisa Vicari",
+    "popularity": 3.0361,
+    "profile_path": "/NRXRplnwCerTG5z4NpVcuhZYZG.jpg",
+    "total_episode_count": 26,
+    "order": 1,
+    "roles": [
+     {
+      "credit_id": "5ec1d30ad2147c0022b41e2f",
+      "character": "Martha Nielsen",
+      "episode_count": 26
+     }
+    ]
+   },
+   {
+    "adult": false,
+    "gender": 2,
+    "id": 1073985,
+    "known_for_department": "Acting",
+    "name": "Andreas Pietschmann",
+    "original_name": "Andreas Pietschmann",
+    "popularity": 1.118,
+    "profile_path": "/72Srjd11dwvovxe1tyUKU0ml04u.jpg",
+    "total_episode_count": 26,
+    "order": 2,
+    "roles": [
+     {
+      "credit_id": "5ec1df75cdf2e600204f2d7c",
+      "character": "The Stranger",
+      "episode_count": 26
+     }
+    ]
+   }
+  ]
+ },
+ "external_ids": {
+  "imdb_id": "tt5753856",
+  "freebase_mid": null,
+  "freebase_id": "",
+  "tvdb_id": 334824,
+  "tvrage_id": null,
+  "wikidata_id": "Q28443710",
+  "facebook_id": "DARKNetflix",
+  "instagram_id": "darknetflix",
+  "twitter_id": "darknetflix"
+ },
+ "images": {
+  "logos": [
+   {
+    "aspect_ratio": 7.485,
+    "height": 684,
+    "iso_3166_1": "US",
+    "iso_639_1": "en",
+    "file_path": "/bV2DiPOCGj3VYtxTK3qS2N6PePI.png",
+    "vote_average": 0.0,
+    "vote_count": 0,
+    "width": 5120
+   },
+   {
+    "aspect_ratio": 5.562,
+    "height": 112,
+    "iso_3166_1": "US",
+    "iso_639_1": "en",
+    "file_path": "/dWVToOrK3pqeiy9wRPbbKpNEWbg.png",
+    "vote_average": 0.0,
+    "vote_count": 0,
+    "width": 623
+   },
+   {
+    "aspect_ratio": 4.106,
+    "height": 340,
+    "iso_3166_1": "US",
+    "iso_639_1": "en",
+    "file_path": "/ffgcPl3ZJz1A6MxYYaQPwG7Xj9G.png",
+    "vote_average": 0.0,
+    "vote_count": 0,
+    "width": 1396
+   }
+  ]
+ },
+ "content_ratings": {
+  "results": [
+   {
+    "descriptors": [],
+    "iso_3166_1": "DE",
+    "rating": "16"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "FR",
+    "rating": "16"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "US",
+    "rating": "TV-MA"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "KR",
+    "rating": "19"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "BR",
+    "rating": "16"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "NL",
+    "rating": "16"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "ES",
+    "rating": "16"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "SG",
+    "rating": "M18"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "GB",
+    "rating": "15"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "HU",
+    "rating": "16"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "AR",
+    "rating": "SAM 16"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "AU",
+    "rating": "MA 15+"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "IN",
+    "rating": "A"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "IT",
+    "rating": "VM14"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "PL",
+    "rating": "16"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "RU",
+    "rating": "16+"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "ZA",
+    "rating": "16"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "TH",
+    "rating": "น 18+"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "TR",
+    "rating": "18+"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "AT",
+    "rating": "16"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "IE",
+    "rating": "15"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "CH",
+    "rating": "16"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "HU",
+    "rating": "16"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "CZ",
+    "rating": "18+"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "RO",
+    "rating": "15"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "CA",
+    "rating": "18+"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "MX",
+    "rating": "C"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "NO",
+    "rating": "15"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "SE",
+    "rating": "Från 15 år"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "FI",
+    "rating": "K16"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "GR",
+    "rating": "16"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "ID",
+    "rating": "D"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "MY",
+    "rating": "18"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "PT",
+    "rating": "16"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "BE",
+    "rating": "16"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "BG",
+    "rating": "16"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "LU",
+    "rating": "16"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "NZ",
+    "rating": "16"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "PR",
+    "rating": "TV-MA"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "UA",
+    "rating": "16+"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "VI",
+    "rating": "TV-MA"
+   }
+  ]
+ }
+}

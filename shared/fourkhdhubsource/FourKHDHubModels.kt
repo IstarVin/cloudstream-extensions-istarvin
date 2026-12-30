@@ -3,8 +3,11 @@ package com.nropvox
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.annotation.JsonProperty
 
-/** A grid card of the home, category and search pages. */
-data class FkCard(val url: String, val title: String, val poster: String?, val year: Int?, val series: Boolean, val anime: Boolean)
+/** A grid card of the home, category and search pages. [quality] is its best release: `4K`, `BluRay`, `WEB-DL` or `1080p`. */
+data class FkCard(
+    val url: String, val title: String, val poster: String?, val year: Int?, val series: Boolean, val anime: Boolean,
+    val quality: String? = null,
+)
 
 /** One release of a movie or episode: its file name, size and redirector links (HubCloud first). */
 data class FkFile(
