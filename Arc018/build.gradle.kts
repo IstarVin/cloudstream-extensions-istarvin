@@ -1,4 +1,4 @@
-version = 1
+version = 2
 
 cloudstream {
     authors = listOf("NropVox")
@@ -8,3 +8,6 @@ cloudstream {
     tvTypes = listOf("Movie", "TvSeries")
     iconUrl = "https://www.google.com/s2/favicons?domain=arc018.stream&sz=%size%"
 }
+
+// The link name format every plugin shares.
+android.sourceSets.getByName("main").kotlin.directories.add("../shared/linkname")

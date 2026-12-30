@@ -76,7 +76,7 @@ internal object SevenMoviesSource {
             val url = absolute(stream.url?.takeIf { it.isNotBlank() } ?: stream.proxyUrl) ?: return
             if (emitted.add(url)) {
                 val label = stream.name ?: provider.replaceFirstChar { it.uppercase() }
-                callback(newExtractorLink(name, "$name - $label", url,
+                callback(newExtractorLink(name, LinkName.of(name, label), url,
                     if (stream.type == "mp4") ExtractorLinkType.VIDEO else ExtractorLinkType.M3U8) {
                     referer = "$PLAYER/"
                     this.quality = stream.rungs.orEmpty().mapNotNull { it.height }.maxOrNull()

@@ -55,8 +55,8 @@ object KatDramaSource {
         watch.subtitles.forEach { (label, url) -> subtitleCallback(newSubtitleFile(label, url)) }
         watch.streams.forEach { stream ->
             // Castle segments are MPEG-TS named `.jpg`, so the playlist goes to the player as-is.
-            val label = listOf("$name ${stream.server}", stream.languages.joinToString()).filter { it.isNotBlank() }
-            callback(newExtractorLink(name, label.joinToString(" · "), stream.url, ExtractorLinkType.M3U8) {
+            val label = LinkName.of(name, stream.server, stream.languages.joinToString())
+            callback(newExtractorLink(name, label, stream.url, ExtractorLinkType.M3U8) {
                 quality = stream.height ?: Qualities.Unknown.value
             })
         }

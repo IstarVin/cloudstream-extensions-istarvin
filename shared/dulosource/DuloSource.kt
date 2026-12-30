@@ -17,12 +17,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * dulo.mov's streams, keyed by TMDB id: its own Workers serve ZCDN ("Pickle", HLS up to 4K, no headers) and
+ * dulo.foo's streams, keyed by TMDB id: its own Workers serve ZCDN ("Pickle", HLS up to 4K, no headers) and
  * `/api/streams/resolve`, which polls third-party servers and serves them through a Referer-checked proxy.
  * Shared by the Dulo and OmniStream plugins; [label] names the links and log lines.
  */
 object DuloSource {
-    const val SITE = "https://dulo.mov"
+    const val SITE = "https://dulo.foo"
     private const val RESOLVE_BUDGET_MS = 10_000L
 
     // The zstream-proxy URLs of resolver sources and their captions 403 without the site as Referer or Origin.
@@ -67,7 +67,7 @@ object DuloSource {
                     Log.w(label, "Pickle zcdn$host: master HTTP ${master.code}")
                     continue
                 }
-                callback(newExtractorLink("$label Pickle", "$label Pickle", playUrl, ExtractorLinkType.M3U8) {
+                callback(newExtractorLink("$label Pickle", LinkName.of(label, "Pickle"), playUrl, ExtractorLinkType.M3U8) {
                     quality = DuloParser.topHeight(master.text) ?: Qualities.Unknown.value
                 })
                 return true
@@ -134,7 +134,7 @@ object DuloSource {
             else -> ExtractorLinkType.M3U8
         }
         // The player appends the quality itself, so the name stops at the server.
-        callback(newExtractorLink("$label $server", "$label $server", sourceUrl, type) {
+        callback(newExtractorLink("$label $server", LinkName.of(label, server), sourceUrl, type) {
             referer = "$SITE/"
             quality = height ?: Qualities.Unknown.value
             headers = siteHeaders

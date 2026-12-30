@@ -30,12 +30,6 @@ object VegamoviesParser {
     private val episodeHeading = Regex("""Episodes?:\s*(\d+)""", RegexOption.IGNORE_CASE)
     // `-:Episodes: 1 To 07 | [7.5GB]:-` heads a zip of those episodes, not episode 1.
     private val episodeRange = Regex("""Episodes?:\s*\d+\s*(?:To|-|–|&)\s*\d+""", RegexOption.IGNORE_CASE)
-    private val language = Regex("""\{([^}]+)\}""")
-    private val technical = Regex(
-        """\b(2160p|1080p|720p|480p|4K|UHD|HEVC|x265|x264|10bit|BluRay|Blu-Ray|WEB-DL|HDR|60FPS)\b""",
-        RegexOption.IGNORE_CASE
-    )
-    private val size = Regex("""\[[^\]]*\d\s*(?:MB|GB)[^\]]*\]""", RegexOption.IGNORE_CASE)
     private val imdb = Regex("""imdb\.com/title/(tt\d+)""")
 
     fun cleanTitle(raw: String): String {
@@ -60,13 +54,6 @@ object VegamoviesParser {
         seasonPart.find(heading)?.let { return it.groupValues[1].toInt() to (it.groupValues[2].toIntOrNull() ?: 0) }
         return seasonShort.find(heading)?.let { it.groupValues[1].toInt() to 0 }
     }
-
-    /** Audio language, codec, source and size from a quality heading, for the link name. */
-    fun tags(heading: String): String = listOfNotNull(
-        language.find(heading)?.value,
-        technical.findAll(heading).map { it.value }.distinctBy { it.lowercase() }.joinToString(" ").ifBlank { null },
-        size.find(heading)?.value,
-    ).joinToString(" ")
 
     fun kind(label: String): Kind = when {
         label.contains("batch", true) || label.contains("zip", true) -> Kind.BATCH

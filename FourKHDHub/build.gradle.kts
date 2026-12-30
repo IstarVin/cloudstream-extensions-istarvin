@@ -1,4 +1,4 @@
-version = 10
+version = 11
 
 cloudstream {
     authors = listOf("NropVox")
@@ -14,3 +14,6 @@ android.sourceSets.getByName("main").kotlin.directories.add("../shared/nexdrive"
 
 // The 4KHDHub search and redirector chain is shared with OmniStream.
 android.sourceSets.getByName("main").kotlin.directories.add("../shared/fourkhdhubsource")
+
+// The link name format every plugin shares.
+android.sourceSets.getByName("main").kotlin.directories.add("../shared/linkname")

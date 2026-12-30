@@ -19,7 +19,7 @@ internal object NetMirrorSource {
     private const val SEARCH_API = "https://api2.imdb4.shop/api/search2"
     private const val PLAYER = "https://webvp.watch21.shop"
     private const val mediaReferer = "https://movieboxonline.net/"
-    // The player only accepts this Referer, although the domain itself no longer resolves.
+    // The catalog's Referer, although the domain itself no longer resolves. The player only accepts its own.
     val headers get() = mapOf("Referer" to "https://netmirror.gold/")
 
     suspend fun search(query: String, page: Int = 1): NetMirrorParser.Catalog =
@@ -43,7 +43,7 @@ internal object NetMirrorSource {
         if (!NetMirrorParser.hasEpisode(item, ref)) return false
         val path = NetMirrorParser.playerPath(item, ref, System.currentTimeMillis() / 1000)
         val player = try {
-            NetMirrorParser.player(app.get("$PLAYER$path", headers = headers, timeout = 25).text)
+            NetMirrorParser.player(app.get("$PLAYER$path", headers = mapOf("Referer" to "$PLAYER/"), timeout = 25).text)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -56,11 +56,12 @@ internal object NetMirrorSource {
         }
         player.subtitles.forEach { subtitleCallback(newSubtitleFile(it.label, it.url)) }
         player.videos.forEach { video ->
-            callback(newExtractorLink(name, "$name ${video.label}", video.url,
+            callback(newExtractorLink(name, LinkName.of(name, video.label.takeIf { LinkName.height(it) == null }), video.url,
                 if (video.url.substringBefore('?').endsWith(".m3u8")) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO
             ) {
                 quality = video.quality.takeIf { it > 0 } ?: Qualities.Unknown.value
-                referer = if (java.net.URI(video.url).host == "bcdnt.hakunaymatata.com") "$PLAYER/" else mediaReferer
+                // This host answers 429 to any Referer.
+                referer = if (java.net.URI(video.url).host == "bcdnt.hakunaymatata.com") "" else mediaReferer
             })
         }
         return true

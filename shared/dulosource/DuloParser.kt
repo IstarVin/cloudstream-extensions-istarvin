@@ -5,23 +5,29 @@ import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
 import java.net.URLEncoder
 
-/** Pure parsing for dulo.mov: TMDB-keyed URLs, the ZCDN and resolver contracts, labels and playlists. */
+/** Pure parsing for dulo.foo: TMDB-keyed URLs, the ZCDN and resolver contracts, labels and playlists. */
 object DuloParser {
     private val mapper = jacksonObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
 
     /** Where the Workers live when `dulo-config.js` can't be read. */
     const val DEFAULT_WORKER_DOMAIN = "iamwatchingyou.site"
 
-    private val workerDomain = Regex("""WORKER_DOMAIN\s*:\s*['"]([a-z0-9.-]+)['"]""", RegexOption.IGNORE_CASE)
+    private val workerDomain = Regex("""\b(PROXY_)?WORKER_DOMAIN\s*:\s*['"]([a-z0-9.-]+)['"]""", RegexOption.IGNORE_CASE)
     private val titleRef = Regex("""/(movie|tv)/(\d+)""")
     private val resolution = Regex("""RESOLUTION=(\d+)x(\d+)""")
     private val labelQuality = Regex("""\b(\d{3,4})p\b""", RegexOption.IGNORE_CASE)
     private val fourK = Regex("""\b4K\b""", RegexOption.IGNORE_CASE)
 
-    /** `WORKER_DOMAIN` from `https://dulo.mov/dulo-config.js`; the site moves it between Cloudflare accounts. */
-    fun workerDomain(configJs: String): String? = workerDomain.find(configJs)?.groupValues?.get(1)?.lowercase()
+    /**
+     * The ZCDN Workers' domain from `https://dulo.foo/dulo-config.js`; the site moves it between Cloudflare accounts.
+     * It is `PROXY_WORKER_DOMAIN` where the config has one, `WORKER_DOMAIN` then being another service.
+     */
+    fun workerDomain(configJs: String): String? {
+        val domains = workerDomain.findAll(configJs).toList()
+        return (domains.firstOrNull { it.groupValues[1].isNotEmpty() } ?: domains.firstOrNull())?.groupValues?.get(2)?.lowercase()
+    }
 
-    /** `(type, tmdbId)` from a title, watch or plugin URL such as `https://dulo.mov/title/tv/1396/`. */
+    /** `(type, tmdbId)` from a title, watch or plugin URL such as `https://dulo.foo/title/tv/1396/`. */
     fun titleRef(url: String): Pair<String, Int>? =
         titleRef.find(url)?.destructured?.let { (type, id) -> id.toIntOrNull()?.let { type to it } }
 

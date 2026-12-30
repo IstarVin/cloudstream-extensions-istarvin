@@ -160,7 +160,7 @@ class SportsBite : MainAPI() {
             }
         }.toTypedArray())
         SportsBiteParser.rank(probes.toList(), { it.height }, { it.window }).forEach { p ->
-            callback(newExtractorLink(name, "$name Server ${p.index + 1}", p.url, ExtractorLinkType.M3U8) {
+            callback(newExtractorLink(name, LinkName.of(name, "Server ${p.index + 1}"), p.url, ExtractorLinkType.M3U8) {
                 quality = p.height.takeIf { it > 0 } ?: Qualities.Unknown.value
             })
         }

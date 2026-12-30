@@ -1,4 +1,4 @@
-version = 4
+version = 5
 
 cloudstream {
     authors = listOf("NropVox")
@@ -19,3 +19,6 @@ cloudstream {
 
     isCrossPlatform = true
 }
+
+// The link name format every plugin shares.
+android.sourceSets.getByName("main").kotlin.directories.add("../shared/linkname")

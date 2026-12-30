@@ -1,4 +1,4 @@
-version = 6
+version = 7
 
 cloudstream {
     authors = listOf("NropVox")
@@ -17,3 +17,6 @@ dependencies {
 
 // The dramahq.tv stream reader is shared with OmniStream.
 android.sourceSets.getByName("main").kotlin.directories.add("../shared/katdramasource")
+
+// The link name format every plugin shares.
+android.sourceSets.getByName("main").kotlin.directories.add("../shared/linkname")

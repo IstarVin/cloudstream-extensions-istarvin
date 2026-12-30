@@ -278,10 +278,8 @@ class Kayoanime(private val sharedPref: SharedPreferences? = null) : MainAPI() {
         files.forEach { file ->
             val quality = KayoanimeParser.quality(file.name, file.label)
             // The button text only earns a place when copies need telling apart, and not if it just repeats the quality.
-            val parts = (listOfNotNull(quality?.let { "${it}p" }) + KayoanimeParser.tags(file.name) +
-                listOfNotNull(KayoanimeParser.shortLabel(file.label).takeIf { files.size > 1 && it.isNotEmpty() }))
-                .distinctBy { it.lowercase() }
-            val label = if (parts.isEmpty()) name else "$name ${parts.joinToString(" · ")}"
+            val copy = KayoanimeParser.shortLabel(file.label).takeIf { files.size > 1 && LinkName.height(it) == null }
+            val label = LinkName.of(name, copy, release = listOf(file.name))
             // The key rides in the query so external players and downloads, which cannot add headers, work too.
             val url = if (file.isIndex) file.id else "$proxyUrl/dl/${file.id}?key=${encode(proxyKey)}"
             callback(newExtractorLink(name, label, url, ExtractorLinkType.VIDEO) {

@@ -59,7 +59,8 @@ object ReanimeSource {
                     val session = ReanimeLocalServer.session(decoded.pk)
                     val playlist = ReanimeParser.rewriteMaster(master, decoded.masterUrl, if (dub) "eng" else "jpn", session::proxy)
                     val label = "$name ${server.serverName ?: "Server"} ${if (dub) "DUB" else "SUB"}"
-                    callback(newExtractorLink(label, label, ReanimeLocalServer.publish(session, playlist), ExtractorLinkType.M3U8) {
+                    val linkName = LinkName.of(name, server.serverName ?: "Server", if (dub) "DUB" else "SUB")
+                    callback(newExtractorLink(label, linkName, ReanimeLocalServer.publish(session, playlist), ExtractorLinkType.M3U8) {
                         referer = ReanimeParser.FLIX_REFERER
                         headers = mapOf("Referer" to ReanimeParser.FLIX_REFERER)
                         quality = ReanimeParser.topHeight(master) ?: 0

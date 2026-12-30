@@ -110,7 +110,6 @@ internal class MkvDramaLinks(
 
     /** Play the target's rows from one host: Pixeldrain, else Gofile, else another; the next host only if one fails. */
     private suspend fun play(release: MkvCachedRelease): Boolean {
-        val label = listOf(release.group, release.quality).filter { it.isNotBlank() }.joinToString(" · ")
         val referer = release.container.ifBlank { target.url }
         for (rows in MkvDramaDecoder.byHost(release.files.filter { MkvDramaDecoder.matches(it, target.episode) })) {
             var found = false
@@ -118,7 +117,7 @@ internal class MkvDramaLinks(
                 found = attempt("${MkvDramaDecoder.host(row)} file") {
                     val url = resolver.destination(row.url, referer) ?: return@attempt false
                     if (url != row.url) cache.resolved(target.url, row.url, url)
-                    resolver.emit(row.copy(url = url), target.episode, label, release.quality, referer, subtitleCallback, callback)
+                    resolver.emit(row.copy(url = url), target.episode, release.quality, referer, subtitleCallback, callback)
                 } == true || found
             }
             if (found) return true

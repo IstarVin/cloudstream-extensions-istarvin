@@ -15,6 +15,7 @@ class DuloParserTest {
     @Test fun configNamesWorkerDomain() {
         assertEquals(domain, DuloParser.workerDomain(text("dulo-config.js")))
         assertNull(DuloParser.workerDomain("window.__CONFIG__ = {}"))
+        assertEquals("b.workers.dev", DuloParser.workerDomain("WORKER_DOMAIN: 'a.workers.dev',\nPROXY_WORKER_DOMAIN: 'b.workers.dev',"))
     }
 
     @Test fun titleUrlsRoundTrip() {

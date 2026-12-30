@@ -61,7 +61,7 @@ class FourKHDHubParserTest {
         assertEquals(2, first.urls.size)
         assertTrue(first.urls[0].endsWith("Q1dxTzFnbjhrQm5kMG5lL01tQzcvdEhwZ0JtZVdjNUEvbXdPRHcyWGVHWHU2a09ueHp6a0NMUHF2L29SQURzcDA3QkJ0U25oVVV1SmhtcUtFSHlnb1E9PQ=="))
         assertEquals(2160, FourKHDHubParser.quality(first.name))
-        assertEquals("2160p HDR10+ DV WEB-DL HEVC x265 Atmos", FourKHDHubParser.tags(first.name))
+        assertEquals("4KHDHub [Hindi, Tamil, Telugu, English] WEB-DL HEVC X265 DDP5.1 ATMOS HDR10+ DV AMZN", LinkName.of("4KHDHub", release = listOf(first.name)))
     }
 
     @Test fun seriesEpisodesMergeAcrossQualityBlocks() {

@@ -1,4 +1,4 @@
-version = 4
+version = 5
 
 cloudstream {
     authors = listOf("NropVox")
@@ -22,3 +22,6 @@ cloudstream {
 
 // The GoPlay session, player decryption and link refresh are shared with OmniStream.
 android.sourceSets.getByName("main").kotlin.directories.add("../shared/goplaysource")
+
+// The link name format every plugin shares.
+android.sourceSets.getByName("main").kotlin.directories.add("../shared/linkname")

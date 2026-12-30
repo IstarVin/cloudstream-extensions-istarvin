@@ -119,7 +119,8 @@ object MovySource {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        val sourceName = "$name ${server.replaceFirstChar { it.uppercase() }}" + (label?.let { " ($it)" } ?: "")
+        val serverName = server.replaceFirstChar { it.uppercase() }
+        val sourceName = "$name $serverName" + (label?.let { " ($it)" } ?: "")
         sources.subtitles.orEmpty().forEach { subtitle ->
             val url = subtitle.url ?: return@forEach
             subtitleCallback(newSubtitleFile(subtitle.language ?: subtitle.lang ?: "Unknown", url) {
@@ -136,9 +137,11 @@ object MovySource {
             val path = url.substringBefore('?').lowercase()
             val type = if (path.endsWith(".mp4") || "/mp4/" in path) ExtractorLinkType.VIDEO else ExtractorLinkType.M3U8
             val quality = source.quality?.takeIf { it.isNotBlank() }
-            callback(newExtractorLink(sourceName, listOfNotNull(sourceName, quality).joinToString(" - "), url, type) {
+            val height = quality?.let { getQualityFromName(it) } ?: Qualities.Unknown.value
+            val linkName = LinkName.of(name, serverName, label, quality.takeIf { height == Qualities.Unknown.value })
+            callback(newExtractorLink(sourceName, linkName, url, type) {
                 referer = "$SITE/"
-                this.quality = quality?.let { getQualityFromName(it) } ?: Qualities.Unknown.value
+                this.quality = height
                 headers = siteHeaders
             })
             found = true

@@ -1,4 +1,4 @@
-version = 4
+version = 5
 
 cloudstream {
     authors = listOf("NropVox")
@@ -24,3 +24,6 @@ cloudstream {
 
 // movy's stream resolvers are shared with OmniStream.
 android.sourceSets.getByName("main").kotlin.directories.add("../shared/movysource")
+
+// The link name format every plugin shares.
+android.sourceSets.getByName("main").kotlin.directories.add("../shared/linkname")

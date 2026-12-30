@@ -298,9 +298,11 @@ class Miruro : MainAPI() {
                         val qualityValue = if (viaProxy) null else quality?.let { getQualityFromName(it) }
                         val serverName = server.server?.replace(serverHashPrefix, "")
                         // The player appends rated qualities itself.
-                        val linkName = listOfNotNull(
-                            "$name $label", serverName, quality.takeIf { qualityValue == null }, TRACK_LABELS[trackName]
-                        ).joinToString(" · ")
+                        val unrated = quality?.takeIf { qualityValue == null }?.let { getQualityFromName(it) }
+                            ?.takeIf { it != Qualities.Unknown.value }
+                        val linkName = LinkName.of(
+                            name, listOfNotNull(label, serverName).joinToString(" "), TRACK_LABELS[trackName], height = unrated
+                        )
                         callback(
                             newExtractorLink(
                                 "$name $label",
@@ -323,7 +325,7 @@ class Miruro : MainAPI() {
                     // Iframe-only servers; playable only if an installed extractor knows the host.
                     if (streams.isEmpty()) {
                         server.embed?.url?.let {
-                            if (loadExtractor(it, "$mainUrl/", subtitleCallback, callback)) found = true
+                            if (loadExtractor(it, "$mainUrl/", subtitleCallback) { link -> callback(link.named(name)) }) found = true
                         }
                     }
                 }
@@ -454,7 +456,7 @@ class Miruro : MainAPI() {
         private const val DEFAULT_PROXY_KEY = "a54d389c18527d9fd3e7f0643e27edbe"
         private const val FNV_OFFSET = 0x811C9DC5.toInt()
         private const val FNV_PRIME = 16777619
-        private val TRACK_LABELS = mapOf("ssub" to "Soft Sub", "sub" to "Hard Sub", "dub" to "Dub")
+        private val TRACK_LABELS = mapOf("ssub" to "SOFT SUB", "sub" to "HARD SUB", "dub" to "DUB")
     }
 
     data class LinkData(val id: String, val episode: Int, val dub: Boolean)

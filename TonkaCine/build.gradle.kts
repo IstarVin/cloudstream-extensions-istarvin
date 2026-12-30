@@ -1,4 +1,4 @@
-version = 7
+version = 8
 
 cloudstream {
     authors = listOf("NropVox")
@@ -13,3 +13,6 @@ cloudstream {
 
 // The player resolvers are shared with OmniStream.
 android.sourceSets.getByName("main").kotlin.directories.add("../shared/tonkacinesource")
+
+// The link name format every plugin shares.
+android.sourceSets.getByName("main").kotlin.directories.add("../shared/linkname")

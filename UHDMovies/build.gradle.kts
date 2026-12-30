@@ -1,4 +1,4 @@
-version = 1
+version = 2
 
 cloudstream {
     authors = listOf("NropVox")
@@ -18,3 +18,6 @@ listOf("uhdmoviessource", "moviesmodsource")
 dependencies {
     testImplementation("junit:junit:4.13.2")
 }
+
+// The link name format every plugin shares.
+android.sourceSets.getByName("main").kotlin.directories.add("../shared/linkname")

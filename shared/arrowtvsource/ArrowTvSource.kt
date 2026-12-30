@@ -63,8 +63,7 @@ object ArrowTvSource {
             stream?.remux != null && response.remuxPlayable == true -> stream.remux to ExtractorLinkType.VIDEO
             else -> return
         }
-        val title = listOfNotNull(label, quality?.let { qualityName(it) }).joinToString(" ")
-        callback(newExtractorLink(label, title, url, type) {
+        callback(newExtractorLink(label, LinkName.of(name, "Punkflix"), url, type) {
             referer = ArrowTvParser.PLAYER_REFERER
             this.quality = quality ?: Qualities.Unknown.value
             this.headers = playerHeaders
@@ -82,8 +81,7 @@ object ArrowTvSource {
             ArrowTvParser.Media.HLS -> ExtractorLinkType.M3U8
             ArrowTvParser.Media.FILE -> ExtractorLinkType.VIDEO
         }
-        val title = listOfNotNull(label, quality?.let { qualityName(it) }, "HEVC").joinToString(" ")
-        callback(newExtractorLink(label, title, url, type) {
+        callback(newExtractorLink(label, LinkName.of(name, "Zendaya", release = listOf("HEVC")), url, type) {
             referer = ArrowTvParser.PLAYER_REFERER
             this.quality = quality ?: Qualities.Unknown.value
             this.headers = playerHeaders
@@ -94,7 +92,8 @@ object ArrowTvSource {
         link: ArrowTvLink, source: String, name: String,
         subtitleCallback: (SubtitleFile) -> Unit, callback: (ExtractorLink) -> Unit
     ) {
-        val label = "$name ${source.replaceFirstChar { it.uppercase() }}"
+        val server = source.replaceFirstChar { it.uppercase() }
+        val label = "$name $server"
         val response = guarded(label, 15_000) { app.get(ArrowTvParser.flikhubUrl(link, source), headers = playerHeaders, timeout = 15L) }
             ?.takeIf { it.isSuccessful }?.parsedSafe<ArrowTvProxyResponse>() ?: return
         val stream = response.source ?: return
@@ -108,18 +107,15 @@ object ArrowTvSource {
             .ifEmpty { listOfNotNull(stream.url?.let { ArrowTvProxyQuality(null, it, stream.type) }) }
         for (variant in variants) {
             val url = variant.url ?: continue
-            val quality = ArrowTvParser.qualityFromLabel(variant.quality)
-            val title = listOfNotNull(label, quality?.let { qualityName(it) }).joinToString(" ")
+            val quality = ArrowTvParser.flikhubQuality(variant)
             // Sadie's segments are MPEG-TS under .jpg names; M3u8Helper would drop them, so the playlist goes out as it is.
-            callback(newExtractorLink(label, title, url, ExtractorLinkType.M3U8) {
+            callback(newExtractorLink(label, LinkName.of(name, server), url, ExtractorLinkType.M3U8) {
                 referer = ArrowTvParser.PLAYER_REFERER
                 this.quality = quality ?: Qualities.Unknown.value
                 this.headers = playerHeaders
             })
         }
     }
-
-    private fun qualityName(quality: Int) = if (quality >= 2160) "4K" else "${quality}p"
 
     /** A hard cap per backend (NiceHttp's timeout doesn't cover a slow connect), and one backend's failure never stops the rest. */
     private suspend fun <T> guarded(label: String, limitMs: Long, block: suspend () -> T): T? = try {

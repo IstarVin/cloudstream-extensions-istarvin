@@ -128,7 +128,7 @@ class Sports4U : MainAPI() {
             feeds.map { feed ->
                 async {
                     val url = gate.withPermit { withTimeoutOrNull(RESOLVE_TIMEOUT_MS) { edgeUrl(feed.watchUrl) } } ?: feed.watchUrl
-                    callback(newExtractorLink(name, "$name ${feed.label}", url, ExtractorLinkType.M3U8) {
+                    callback(newExtractorLink(name, LinkName.of(name, *feed.label.split(" · ").toTypedArray()), url, ExtractorLinkType.M3U8) {
                         referer = ""
                         quality = feed.quality
                     })

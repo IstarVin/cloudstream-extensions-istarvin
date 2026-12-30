@@ -151,12 +151,12 @@ object KotoPlaySource {
                 val masterBody = app.get(master, headers = megaplayHeaders).text
                 if (!masterBody.startsWith("#EXTM3U")) throw IllegalStateException("master is not a playlist")
 
-                val label = "$name ${if (lang == "dub") "DUB" else "SUB"}"
+                val audio = if (lang == "dub") "DUB" else "SUB"
                 // One link per quality: see KotoPlayParser.variants. Segments are named .jpg/.html/.js, so M3u8Helper
                 // would drop the playlist; the links are emitted as they are.
                 val variants = KotoPlayParser.variants(masterBody, master).ifEmpty { listOf(KotoPlayParser.Variant(0, master)) }
                 for (variant in variants) {
-                    callback(newExtractorLink(label, label, variant.url, ExtractorLinkType.M3U8) {
+                    callback(newExtractorLink("$name $audio", LinkName.of(name, audio), variant.url, ExtractorLinkType.M3U8) {
                         referer = KotoPlayParser.MEGAPLAY_REFERER
                         headers = megaplayHeaders
                         quality = variant.height

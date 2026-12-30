@@ -109,10 +109,10 @@ class AniPmParserTest {
     }
 
     @Test fun linkLabelsShowAudioFallback() {
-        assertEquals("Sub", AniPmParser.linkLabel("sub", "sub"))
-        assertEquals("Dub", AniPmParser.linkLabel("dub", "dub"))
-        assertEquals("Sub (no dub)", AniPmParser.linkLabel("dub", "sub"))
-        assertEquals("Sub", AniPmParser.linkLabel("sub", null))
+        assertEquals("SUB", AniPmParser.linkLabel("sub", "sub"))
+        assertEquals("DUB", AniPmParser.linkLabel("dub", "dub"))
+        assertEquals("SUB, no dub", AniPmParser.linkLabel("dub", "sub"))
+        assertEquals("SUB", AniPmParser.linkLabel("sub", null))
     }
 
     @Test fun masterQualityIsItsBestVariant() {

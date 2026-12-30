@@ -1,4 +1,4 @@
-version = 17
+version = 18
 
 cloudstream {
     authors = listOf("NropVox")
@@ -19,3 +19,6 @@ dependencies {
 // link resolving with OmniStream. The settings sheet (OmniStream's design) is shared: src/main/res is a symlink to
 // shared/settingsui/res.
 listOf("nexdrive", "onlykdramasource", "settingsui").forEach { android.sourceSets.getByName("main").kotlin.directories.add("../shared/$it") }
+
+// The link name format every plugin shares.
+android.sourceSets.getByName("main").kotlin.directories.add("../shared/linkname")

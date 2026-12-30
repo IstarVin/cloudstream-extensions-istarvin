@@ -91,7 +91,7 @@ object UhdMoviesSource {
                     async(Dispatchers.IO) {
                         slots.withPermit {
                             MoviesModSource.safely("file ${file.release}") {
-                                MoviesModSource.resolveGate(name, MmSource(file.release, file.url), emit, UhdMoviesParser.label(file)) { wfile ->
+                                MoviesModSource.resolveGate(name, MmSource(file.release, file.url), emit, file.size) { wfile ->
                                     withContext(Dispatchers.IO) { UhdMoviesLocalServer.publish(wfile) }
                                 }
                             }

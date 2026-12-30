@@ -47,6 +47,9 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile>().configureEa
 dependencies {
     testImplementation("junit:junit:4.13.2")
 }
+
+// The link name format every plugin shares.
+android.sourceSets.getByName("main").kotlin.directories.add("../shared/linkname")
 ```
 
 JVM 11 is needed for the current Cloudstream inline APIs (`newExtractorLink` etc.). When you
@@ -122,7 +125,7 @@ class <Name> : MainAPI() {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        // callback(newExtractorLink(name, "$name HLS", m3u8, ExtractorLinkType.M3U8) { quality = …; referer = … })
+        // callback(newExtractorLink(name, LinkName.of(name, "HLS"), m3u8, ExtractorLinkType.M3U8) { quality = …; referer = … })
         // subtitleCallback(newSubtitleFile("English", vttUrl))
         TODO()
     }

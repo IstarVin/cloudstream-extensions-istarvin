@@ -24,9 +24,6 @@ object MoviesModParser {
     private val height = Regex("""\b(\d{3,4})p\b""", RegexOption.IGNORE_CASE)
     private val added = Regex("""\bE(\d+)\s*Added""", RegexOption.IGNORE_CASE)
     private val episodeLabel = Regex("""\bEpisode\s*(\d+)""", RegexOption.IGNORE_CASE)
-    private val language = Regex("""\{([^}]+)\}""")
-    private val technical = Regex("""\b(2160p|1080p|720p|480p|4K|HEVC|x265|x264|10bit|HDR)\b""", RegexOption.IGNORE_CASE)
-    private val size = Regex("""\[\s*[\d.]+\s*(?:MB|GB)\s*\]""", RegexOption.IGNORE_CASE)
     private val imdb = Regex("""imdb\.com/title/(tt\d+)""")
     private val gateField = Regex("""_(lp|wp)_http2?""")
     private val goToken = Regex("""[?&](lp_go|go)=([\w-]+)""")
@@ -58,13 +55,6 @@ object MoviesModParser {
 
     /** `S01 (E06 Added) …` → 6: how far an ongoing season's quality has got. */
     fun addedEpisodes(heading: String): Int? = added.find(heading)?.groupValues?.get(1)?.toIntOrNull()
-
-    /** Audio languages, codec and size from a download heading, for the link name. */
-    fun tags(heading: String): String = listOfNotNull(
-        language.find(heading)?.value,
-        technical.findAll(heading).map { it.value }.distinctBy { it.lowercase() }.joinToString(" ").ifBlank { null },
-        size.find(heading)?.value,
-    ).joinToString(" ")
 
     fun isBatch(label: String) = label.contains("batch", true) || label.contains("zip", true)
 

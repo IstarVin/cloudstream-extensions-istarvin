@@ -82,7 +82,8 @@ class UHDMoviesParserTest {
         assertEquals(11, post.releases.size)
         val first = post.releases.first().file
         assertEquals("82 GB", first.size)
-        assertEquals("IMAX 2160p BluRay REMUX DV HDR 10bit HEVC x265 Hindi+English [82 GB]", UhdMoviesParser.label(first))
+        assertEquals("UHDMovies [Hindi, English] IMAX UHD BLURAY REMUX 10BIT HEVC X265 DDP5.1 DTS DV HDR [82 GB]",
+            LinkName.of("UHDMovies", release = listOf(first.release), size = first.size))
         assertEquals("Oppenheimer", post.releases.last().movie)
         assertEquals("2.3 GB", post.releases.last().file.size)
     }

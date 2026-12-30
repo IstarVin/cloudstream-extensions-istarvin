@@ -36,7 +36,7 @@ typealias OmniSource = suspend (subtitleCallback: (SubtitleFile) -> Unit, callba
  * enough working links for [OmniStreamParser.grace] (an HD one with backups, or anything after its soft deadline)
  * plus that grace, and never later than [TOTAL_MS]. The player only starts once loadLinks returns, so one slow source
  * must not hold it. Each link is probed before it is passed on, so the count only includes links that answer; links
- * that are proven dead (HTTP error, not a playlist, DRM) are dropped.
+ * that are proven dead (HTTP error, not a playlist, DRM) are dropped, except those of [OmniLinkFilter.staysListed].
  * Single-use links (GoPlay) can't be probed without spending them, so they pass unchecked, and so do links whose
  * probe is still running when the race closes.
  *
@@ -55,26 +55,35 @@ internal class OmniLinkRace(
     private val bestQuality = AtomicInteger()
     private val goodSources = ConcurrentHashMap.newKeySet<String>()
     private val dropped = AtomicInteger()
+    private val hidden = AtomicInteger()
+    private val filters = OmniSettings.filters
     // Links whose probe has not answered yet, by URL. A probe that never answers counts as alive, so whatever is
     // still here when the race closes is passed on unchecked; [pending] is also the lock between the two.
     private val pending = HashMap<String, ExtractorLink>()
+    // Links that failed the probe but stay listed ([OmniLinkFilter.staysListed]); passed on last. Guarded by [pending].
+    private val listedDead = ArrayList<ExtractorLink>()
     private val changed = Channel<Unit>(Channel.CONFLATED)
 
     /** What one source did; read for the summary line, also for sources still running when the race closed. */
     private class SourceStat(val label: String) {
         val emitted = AtomicInteger()
+        val subtitles = AtomicInteger()
         @Volatile var first: Long? = null
         @Volatile var status = "running"
         @Volatile var ms: Long? = null
     }
 
     /**
-     * Runs those of [all] the user has left on ([OmniSettings.isEnabled]). Links of the sources named in [unprobed]
+     * Runs those of [all] the user has left on ([OmniSettings.isEnabled]) and that aren't paused ([OmniHealth]). Links of the sources named in [unprobed]
      * count without a probe: their URLs are single-use.
      */
     suspend fun run(all: List<Pair<String, OmniSource>>, unprobed: Set<String> = emptySet()): Boolean {
-        val (sources, off) = all.partition { (label, _) -> OmniSettings.isEnabled(label) }
+        val (enabled, off) = all.partition { (label, _) -> OmniSettings.isEnabled(label) }
         if (off.isNotEmpty()) Log.i(tag, "Switched off: ${off.joinToString { it.first }}")
+        val (paused, running) = enabled.partition { (label, _) -> OmniSettings.isPaused(label) }
+        if (paused.isNotEmpty()) Log.i(tag, "Paused after failing: ${paused.joinToString { it.first }}")
+        // With nothing else left to ask, a paused source is still worth a try.
+        val sources = running.ifEmpty { enabled }
         val started = System.currentTimeMillis()
         val minMs = OmniSettings.minWaitMs
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -112,12 +121,27 @@ internal class OmniLinkRace(
             scope.cancel()
         }
         // Slow sources (multi-hop download sites) often emit just before the close; their links still go to the player.
-        val unchecked = synchronized(pending) { pending.values.toList().also { pending.clear() } }
+        val (unchecked, dead) = synchronized(pending) { pending.values.toList().also { pending.clear() } to listedDead.toList() }
         unchecked.forEach(callback)
+        dead.forEach(callback)
+        if (dead.isNotEmpty()) Log.i(tag, "${dead.size} links listed although the check failed: ${dead.joinToString { it.name }}")
         val elapsed = System.currentTimeMillis() - started
         Log.i(tag, "${goodLinks.get()} links (${dropped.get()} dead dropped, ${unchecked.size} unchecked) in $elapsed ms, $finish; " +
             stats.joinToString(", ") { "${it.label} ${it.emitted.get()}/${it.first?.let { f -> "$f-" } ?: ""}${it.ms ?: elapsed}ms" + if (it.status == "ok") "" else " ${it.status}" })
-        return goodLinks.get() > 0 || unchecked.isNotEmpty()
+        if (hidden.get() > 0) Log.i(tag, "${hidden.get()} links hidden by the link filters")
+        OmniSettings.record(stats.mapNotNull { health(it, finish == "deadline") })
+        return goodLinks.get() > 0 || unchecked.isNotEmpty() || dead.isNotEmpty()
+    }
+
+    /** Null for a source the race didn't wait for: that says nothing about it. */
+    private fun health(stat: SourceStat, deadline: Boolean): OmniHealth.Run? {
+        val outcome = when {
+            stat.emitted.get() > 0 || stat.subtitles.get() > 0 -> OmniHealth.Outcome.FOUND
+            stat.status == "ok" -> OmniHealth.Outcome.NOTHING
+            stat.status == "error" || stat.status == "cut" || deadline -> OmniHealth.Outcome.FAILED
+            else -> return null
+        }
+        return OmniHealth.Run(stat.label, outcome, stat.first)
     }
 
     private suspend fun runSource(stat: SourceStat, source: OmniSource, scope: CoroutineScope, probes: ConcurrentLinkedQueue<Job>, probe: Boolean) {
@@ -128,12 +152,17 @@ internal class OmniLinkRace(
                 try {
                     source({ subtitle ->
                         if (!closed.get() && subtitles.add(subtitle.url)) {
+                            if (stat.subtitles.incrementAndGet() == 1 && stat.first == null) stat.first = System.currentTimeMillis() - started
                             subtitle.lang = OmniStreamParser.subtitleLabel(subtitle.lang, label)
                             subtitleCallback(subtitle)
                         }
-                    }) { link ->
+                    }) source@{ link ->
                         if (!closed.get() && links.add(link.url)) {
                             if (stat.emitted.incrementAndGet() == 1) stat.first = System.currentTimeMillis() - started
+                            if (OmniLinkFilter.hides(filters, link.name, link.quality)) {
+                                hidden.incrementAndGet()
+                                return@source
+                            }
                             authorize(link)
                             if (probe) {
                                 synchronized(pending) { pending[link.url] = link }
@@ -179,9 +208,18 @@ internal class OmniLinkRace(
         synchronized(pending) {
             // Gone when the race closed meanwhile and passed it on unchecked.
             if (pending.remove(link.url) == null) return
+            if (!alive && OmniLinkFilter.staysListed(link.name)) {
+                listedDead.add(link)
+                return
+            }
             if (!alive) {
                 dropped.incrementAndGet()
                 Log.i(tag, "Dropped dead link ${link.name}")
+                return
+            }
+            // The probe may just have read the real height of a link that didn't state one.
+            if (OmniLinkFilter.hides(filters, link.name, link.quality)) {
+                hidden.incrementAndGet()
                 return
             }
             emit(label, link)

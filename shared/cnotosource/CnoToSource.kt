@@ -60,7 +60,7 @@ object CnoToSource {
                     }
                     // Own HLS answers 404 without the grant of the site's anti-bot script, so check before listing it.
                     if (!isPlayable(absolute(url), name, source.id)) continue
-                    val label = listOfNotNull(name, source.label, source.note).joinToString(" ")
+                    val label = LinkName.of(name, source.label, source.note)
                     // The master playlist lists every resolution; the player offers them as qualities.
                     callback(newExtractorLink(name, label, absolute(url), ExtractorLinkType.M3U8) {
                         referer = "$SITE/"
@@ -73,7 +73,7 @@ object CnoToSource {
                 // loadExtractor returns true for a matching extractor even when it emits nothing.
                 "embed" -> loadExtractor(url, "$SITE/", subtitleCallback) {
                     found = true
-                    callback(it)
+                    callback(it.named(name))
                 }
             }
         }
@@ -84,7 +84,8 @@ object CnoToSource {
 
     private suspend fun isPlayable(url: String, name: String, id: String?): Boolean = try {
         val response = app.get(url, headers = browserHeaders + ("Referer" to "$SITE/"), timeout = 15L)
-        (response.isSuccessful && response.text.trimStart().startsWith("#EXTM3U")).also {
+        // Some titles answer with a master for a "watch this on cno.to" notice clip (`/assets/notice-1229/...`).
+        (response.isSuccessful && response.text.trimStart().startsWith("#EXTM3U") && "/assets/notice" !in response.text).also {
             if (!it) Log.w(name, "Source $id: no playlist (HTTP ${response.code})")
         }
     } catch (e: CancellationException) {

@@ -54,7 +54,7 @@ object KissKHSource {
             Log.w(name, "episode $episodeId: no video (thirdParty=${video?.thirdParty})")
             return false
         }
-        if (video.type == 2) return loadExtractor(url, "$SITE/", subtitleCallback, callback)
+        if (video.type == 2) return loadExtractor(url, "$SITE/", subtitleCallback) { callback(it.named(name)) }
         // Fresh episodes have `.PNG` segments (MPEG-TS inside), so the playlist goes to the player as-is.
         val isHls = video.type == 1 || ".m3u8" in url
         callback(

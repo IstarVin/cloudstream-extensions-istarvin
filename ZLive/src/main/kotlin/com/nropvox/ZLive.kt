@@ -142,7 +142,7 @@ class ZLive : MainAPI() {
             val key = source.key?.ifBlank { null } ?: continue
             val location = resolve(key) ?: continue
             val label = source.label?.ifBlank { null } ?: "HLS"
-            callback(newExtractorLink(name, "$name $label", location, ExtractorLinkType.M3U8) {
+            callback(newExtractorLink(name, LinkName.of(name, label), location, ExtractorLinkType.M3U8) {
                 // tims-001.sytes.net 404s without a zlive Referer or Origin; the other hosts ignore both.
                 referer = "$mainUrl/"
                 headers = mapOf("Origin" to mainUrl)

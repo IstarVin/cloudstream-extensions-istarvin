@@ -193,7 +193,7 @@ class TimStreams : MainAPI() {
                         val playlist = withTimeoutOrNull(EMBED_BUDGET_MS) { browsers.withPermit { resolveEmbed(link.url) } }
                         if (playlist != null) {
                             val label = link.name.takeIf { it.isNotBlank() && !it.equals(name, ignoreCase = true) }
-                            callback(newExtractorLink(name, if (label == null) name else "$name $label", playlist.url, ExtractorLinkType.M3U8) {
+                            callback(newExtractorLink(name, LinkName.of(name, label), playlist.url, ExtractorLinkType.M3U8) {
                                 quality = playlist.height ?: DEFAULT_QUALITY
                                 headers = playlist.headers
                             })
@@ -201,7 +201,7 @@ class TimStreams : MainAPI() {
                         } else {
                             Log.w(name, "no playlist from ${link.url}")
                         }
-                    } else if (loadExtractor(link.url, "$mainUrl/", subtitleCallback, callback)) {
+                    } else if (loadExtractor(link.url, "$mainUrl/", subtitleCallback) { callback(it.named(name)) }) {
                         found.set(true)
                     }
                 } catch (e: CancellationException) {

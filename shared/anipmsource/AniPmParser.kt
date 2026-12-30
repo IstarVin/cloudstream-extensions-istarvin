@@ -80,8 +80,8 @@ object AniPmParser {
     /** Link name; says so when the site fell back to another audio than the one asked for. */
     fun linkLabel(requested: String, effective: String?): String {
         val audio = effective ?: requested
-        val label = if (audio == "dub") "Dub" else "Sub"
-        return if (audio == requested) label else "$label (no ${if (requested == "dub") "dub" else "sub"})"
+        val label = if (audio == "dub") "DUB" else "SUB"
+        return if (audio == requested) label else "$label, no ${if (requested == "dub") "dub" else "sub"}"
     }
 
     /** The best variant of a master (`1920x800` is 1080p: cinema crops keep the width), or null when it names none. */

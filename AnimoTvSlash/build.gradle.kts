@@ -1,4 +1,4 @@
-version = 4
+version = 5
 
 cloudstream {
     authors = listOf("NropVox")
@@ -21,3 +21,6 @@ cloudstream {
 
 // The AniList-keyed stream API is shared with OmniStream.
 android.sourceSets.getByName("main").kotlin.directories.add("../shared/animotvsource")
+
+// The link name format every plugin shares.
+android.sourceSets.getByName("main").kotlin.directories.add("../shared/linkname")

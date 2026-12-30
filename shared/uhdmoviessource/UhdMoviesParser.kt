@@ -308,20 +308,7 @@ object UhdMoviesParser {
         Triple(first.toLong(), last.toLong(), total.toLong())
     }
 
-    private val tag = Regex(
-        """(?<![A-Za-z0-9])(2160p|1080p|720p|480p|4K|IMAX|REMUX|Blu-?Ray|WEB-?DL|DoVi|DV|HDR10\+?|HDR|SDR|10bit|60FPS|HEVC|x265|x264)(?![A-Za-z0-9])""",
-        RegexOption.IGNORE_CASE
-    )
-    private val language = Regex("""(?<![A-Za-z])(Hindi|English|Japanese|Korean|Tamil|Telugu|Chinese|Spanish|French)(?![A-Za-z])""", RegexOption.IGNORE_CASE)
     private val height = Regex("""(?<![A-Za-z0-9])(2160|1080|720|480)p""", RegexOption.IGNORE_CASE)
-
-    /** Quality words, audio languages and size of a file, for the link name. */
-    fun label(file: UhdFile): String = listOfNotNull(
-        tag.findAll(file.release).map { it.value }.distinctBy { it.lowercase() }.joinToString(" ").ifEmpty { null },
-        language.findAll(file.release).map { it.value.lowercase().replaceFirstChar(Char::uppercaseChar) }.distinct()
-            .joinToString("+").ifEmpty { null },
-        file.size?.let { "[$it]" },
-    ).joinToString(" ")
 
     fun height(release: String): Int = height.find(release)?.groupValues?.get(1)?.toInt()
         ?: if (Regex("""\b4K\b""", RegexOption.IGNORE_CASE).containsMatchIn(release)) 2160 else 0

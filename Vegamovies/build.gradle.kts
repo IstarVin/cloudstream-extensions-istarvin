@@ -1,4 +1,4 @@
-version = 10
+version = 11
 
 cloudstream {
     authors = listOf("NropVox")
@@ -14,3 +14,6 @@ android.sourceSets.getByName("main").kotlin.directories.add("../shared/nexdrive"
 
 // The Vegamovies search and link chain is shared with OmniStream.
 android.sourceSets.getByName("main").kotlin.directories.add("../shared/vegamoviessource")
+
+// The link name format every plugin shares.
+android.sourceSets.getByName("main").kotlin.directories.add("../shared/linkname")

@@ -1,4 +1,4 @@
-version = 6
+version = 7
 
 cloudstream {
     authors = listOf("NropVox")
@@ -21,3 +21,6 @@ dependencies {
 
 // The settings sheet (OmniStream's design) is shared: src/main/res is a symlink to shared/settingsui/res.
 android.sourceSets.getByName("main").kotlin.directories.add("../shared/settingsui")
+
+// The link name format every plugin shares.
+android.sourceSets.getByName("main").kotlin.directories.add("../shared/linkname")

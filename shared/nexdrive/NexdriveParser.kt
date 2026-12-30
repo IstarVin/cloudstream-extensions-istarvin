@@ -63,12 +63,18 @@ object NexdriveParser {
     /** Pixeldrain file id of `/u/<id>` or `/api/file/<id>`. */
     fun pixeldrainId(url: String): String? = pixeldrainFile.find(url)?.groupValues?.get(1)
 
+    /** The server name [mirrors] gives HubCloud's `Download File [4.72 GB]` button, which names only the size. */
+    const val FILE_SERVER = "File"
+
     /** V-Cloud and HubCloud result page: server name (`FSLv2 Server`) to link. `var pxl` can correct a stale PixelServer href. */
     fun mirrors(doc: Document): List<Pair<String, String>> {
         val mirrors = doc.select("a[href]").mapNotNull { a ->
             val text = a.text().replace("⚡", "").replace(whitespace, " ").trim()
             val href = a.attr("href")
-            if (!text.startsWith("Download [") || !href.startsWith("http")) return@mapNotNull null
+            if (!href.startsWith("http")) return@mapNotNull null
+            // Its URL ends in the file name, spaces included.
+            if (text.startsWith("Download File [")) return@mapNotNull FILE_SERVER to href.trim().replace(" ", "%20")
+            if (!text.startsWith("Download [")) return@mapNotNull null
             text.substringAfter('[').substringBefore(']').trim() to href
         }
         val currentPixeldrain = pixeldrainMirror.find(doc.html())?.groupValues?.get(1)

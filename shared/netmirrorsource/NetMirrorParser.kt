@@ -80,7 +80,7 @@ internal object NetMirrorParser {
             "dp" to text(title, "dp"), "na" to Base64.getEncoder().encodeToString(text(title, "title").toByteArray(Charsets.UTF_8)),
             "year" to (year(text(title, "release_date"))?.toString() ?: ""), "tm_id" to tmdb,
             "ts" to timestamp.toString(), "sig" to signature(tmdb.ifBlank { ref.id }, timestamp),
-            "nid" to ref.id, "exten" to "false"
+            "nid" to ref.id, "exten" to "true"
         )
         val player = if (embed != null) {
             params["url"] = text(embed, "url")

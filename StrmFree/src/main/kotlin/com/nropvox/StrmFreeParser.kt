@@ -101,8 +101,8 @@ object StrmFreeParser {
     fun heightOfQuality(quality: String): Int = quality.takeWhile { it.isDigit() }.toIntOrNull() ?: 0
 
     fun sourceLabel(site: String, source: SfSource, index: Int): String {
-        val parts = listOfNotNull(source.quality?.ifBlank { null }, source.broadcast?.trim()?.ifEmpty { null })
-        return (listOf(site) + parts.ifEmpty { listOf("Source ${index + 1}") }).joinToString(" ")
+        val parts = listOfNotNull(source.broadcast?.trim()?.ifEmpty { null }, source.quality?.ifBlank { null })
+        return LinkName.of(site, *parts.ifEmpty { listOf("Source ${index + 1}") }.toTypedArray())
     }
 
     // ---- embed page and playlist -----------------------------------------------------------------------------

@@ -34,11 +34,11 @@ import kotlinx.coroutines.CancellationException
 import java.net.URLEncoder
 
 /**
- * dulo.mov: a SvelteKit skin over TMDB (called from the browser with the key baked into its bundle). Its streams
+ * dulo.foo (dulo.mov until December 2026): a SvelteKit skin over TMDB (called from the browser with the key baked into its bundle). Its streams
  * are resolved by [DuloSource] in `shared/dulosource`, which OmniStream compiles in too.
  */
 class Dulo : MainAPI() {
-    override var mainUrl = "https://dulo.mov"
+    override var mainUrl = DuloSource.SITE
     override var name = "Dulo"
     override val hasMainPage = true
     override var lang = "en"

@@ -69,15 +69,14 @@ object VegamoviesSource {
 
         fun isNotEmpty() = emitted.isNotEmpty()
 
-        /** [quality] overrides the heading's for transcodes, whose size and codec tags no longer apply; the player shows it. */
+        /** [quality] overrides the heading's for transcodes, whose size and codec tags no longer apply. */
         suspend fun add(page: VgPage, host: String, url: String, streamable: Boolean, quality: Int? = null) {
             if (!emitted.add(url)) return
-            val tags = if (quality != null) null else VegamoviesParser.tags(page.heading).ifBlank { page.heading.take(60) }
             val height = quality ?: VegamoviesParser.quality("${page.heading} ${page.label}").takeIf { it > 0 }
-            val kind = if (streamable) "Stream" else "Download"
             val source = if (streamable) name else "$name Download"
-            val label = listOfNotNull(host, tags).joinToString(" · ")
-            callback(newExtractorLink(source, "$name [$kind] $label", url, ExtractorLinkType.VIDEO) {
+            val label = LinkName.of(name, host, "Download".takeUnless { streamable },
+                release = if (quality != null) emptyList() else listOf(page.heading), height = height.takeUnless { streamable })
+            callback(newExtractorLink(source, label, url, ExtractorLinkType.VIDEO) {
                 this.quality = if (streamable) height ?: Qualities.Unknown.value else Qualities.Unknown.value
             })
         }

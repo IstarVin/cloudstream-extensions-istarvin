@@ -1,4 +1,4 @@
-version = 5
+version = 6
 
 cloudstream {
     authors = listOf("NropVox")
@@ -34,3 +34,6 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile>().configureEa
 dependencies {
     testImplementation("junit:junit:4.13.2")
 }
+
+// The link name format every plugin shares.
+android.sourceSets.getByName("main").kotlin.directories.add("../shared/linkname")

@@ -124,9 +124,9 @@ class StrmFreeParserTest {
 
     @Test fun sourceLabelsNameTheBroadcaster() {
         val s = SfSource(quality = "FHD", url = "u", live = true, broadcast = "Sky Sports Main Event")
-        assertEquals("StrmFree FHD Sky Sports Main Event", StrmFreeParser.sourceLabel("StrmFree", s, 0))
-        assertEquals("StrmFree FHD", StrmFreeParser.sourceLabel("StrmFree", s.copy(broadcast = null), 0))
-        assertEquals("StrmFree Source 2", StrmFreeParser.sourceLabel("StrmFree", SfSource(url = "u"), 1))
+        assertEquals("StrmFree [Sky Sports Main Event] [FHD]", StrmFreeParser.sourceLabel("StrmFree", s, 0))
+        assertEquals("StrmFree [FHD]", StrmFreeParser.sourceLabel("StrmFree", s.copy(broadcast = null), 0))
+        assertEquals("StrmFree [Source 2]", StrmFreeParser.sourceLabel("StrmFree", SfSource(url = "u"), 1))
     }
 
     @Test fun liveEmbedGivesVariantAndSignedToken() {

@@ -198,7 +198,7 @@ internal class MkvDramaResolver(private val session: MkvDramaSession, private va
 
     /** Emit one file-host URL: Pixeldrain directly after a metadata check, media as-is, others through extractors. */
     suspend fun emit(
-        file: MkvFile, episode: Int?, label: String, quality: String, referer: String,
+        file: MkvFile, episode: Int?, quality: String, referer: String,
         subtitleCallback: (SubtitleFile) -> Unit, callback: (ExtractorLink) -> Unit,
     ): Boolean {
         val url = file.url
@@ -211,7 +211,8 @@ internal class MkvDramaResolver(private val session: MkvDramaSession, private va
             // The uploaded file's name outranks its row label for episode membership.
             if (episode != null && !MkvDramaDecoder.matches(MkvFile(url, info.textOrNull("name") ?: file.filename, file.episode), episode)) return false
             val direct = "https://pixeldrain.com/api/file/$id?download"
-            if (emitted.add(direct)) callback(newExtractorLink("MkvDrama", "MKVDrama · Pixeldrain · $label", direct, ExtractorLinkType.VIDEO) {
+            val label = LinkName.of("MKVDrama", "Pixeldrain", release = listOf(info.textOrNull("name") ?: file.filename))
+            if (emitted.add(direct)) callback(newExtractorLink("MkvDrama", label, direct, ExtractorLinkType.VIDEO) {
                 this.quality = fileQuality
                 this.referer = ""
                 // Pixeldrain authenticates with HTTP Basic: empty user name, API key as the password.
@@ -221,7 +222,7 @@ internal class MkvDramaResolver(private val session: MkvDramaSession, private va
             return true
         }
         if (MkvDramaDecoder.isMedia(url)) {
-            if (emitted.add(url)) callback(newExtractorLink("MkvDrama", "MKVDrama · $label", url,
+            if (emitted.add(url)) callback(newExtractorLink("MkvDrama", LinkName.of("MKVDrama", release = listOf(file.filename)), url,
                 if (path.endsWith(".m3u8", true)) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO) {
                 this.quality = fileQuality
                 this.referer = referer
@@ -230,7 +231,7 @@ internal class MkvDramaResolver(private val session: MkvDramaSession, private va
         }
         var found = false
         loadExtractor(url, referer, subtitleCallback) { link ->
-            if (emitted.add(link.url)) { callback(link); found = true }
+            if (emitted.add(link.url)) { callback(link.named("MKVDrama")); found = true }
         }
         return found
     }

@@ -137,7 +137,7 @@ class NTVStream : MainAPI() {
                     null
                 }
                 if (playlist != null) {
-                    callback(newExtractorLink(name, "$name ${link.name}".trim(), playlist, ExtractorLinkType.M3U8) {
+                    callback(newExtractorLink(name, LinkName.of(name, link.name), playlist, ExtractorLinkType.M3U8) {
                         quality = NTVStreamParser.quality(link)
                         // streamer.st's CDN wants a browser UA and no Referer.
                         if (embedded) headers = mapOf("User-Agent" to PLAYER_UA)

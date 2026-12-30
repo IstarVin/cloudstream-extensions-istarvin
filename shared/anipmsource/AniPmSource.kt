@@ -69,7 +69,7 @@ object AniPmSource {
             }
         }
         callback(
-            newExtractorLink(name, "$name ${AniPmParser.linkLabel(link.lang, channel)}", source, ExtractorLinkType.M3U8) {
+            newExtractorLink(name, LinkName.of(name, AniPmParser.linkLabel(link.lang, channel)), source, ExtractorLinkType.M3U8) {
                 quality = best ?: Qualities.Unknown.value
                 headers = browserHeaders
             }

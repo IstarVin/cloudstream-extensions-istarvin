@@ -69,7 +69,8 @@ internal object OmniStreamSites {
             OmniStreamParser.domain(json, "moviesmod")?.let { MoviesModSource.site = it }
             OmniStreamParser.domain(json, "4khdhub")?.let { FourKHDHubSource.site = it }
             OmniStreamParser.domain(json, "uhdmovies")?.let { UhdMoviesSource.site = it }
-            Log.i(TAG, "Domains: ${VegamoviesSource.site}, ${MoviesModSource.site}, ${FourKHDHubSource.site}, ${UhdMoviesSource.site}")
+            OmniStreamParser.domain(json, "moviesdrive")?.let { MoviesDriveSource.site = it }
+            Log.i(TAG, "Domains: ${VegamoviesSource.site}, ${MoviesModSource.site}, ${FourKHDHubSource.site}, ${UhdMoviesSource.site}, ${MoviesDriveSource.site}")
         }
     }
 
@@ -94,7 +95,7 @@ internal object OmniStreamSites {
     /**
      * Started by `load`: the domains and every lookup that doesn't depend on the episode the user picks (a movie, a
      * show with one season, 4KHDHub's whole-show page), so the slow site sources start playing sooner.
-     * Sites the user switched off are left alone.
+     * Sites that are switched off or paused are left alone.
      */
     fun warm(link: OmniLink) {
         lookupScope.launch {
@@ -107,6 +108,7 @@ internal object OmniStreamSites {
                 // A show's search names the episode, so only the session is readied for it.
                 "MkvBase" to { if (link.series) MkvBaseSource.warm() else mkvBaseResults(link) },
                 single?.let { "Vegamovies" to { vegamoviesPages(it) } },
+                single?.let { "MoviesDrive" to { moviesDriveArchives(it) } },
                 single?.let { "MoviesMod" to { moviesModSources(it) } },
                 // The index is the slow part and is shared by every title.
                 "UHDMovies" to { if (single != null) uhdMoviesFiles(single) else UhdMoviesSource.index() },
@@ -115,7 +117,7 @@ internal object OmniStreamSites {
                 single?.takeIf { asian }?.let { "MkvDrama" to { mkvDramaTitle(it) } },
                 // Kept for the whole show, and its Cloudflare check is best passed before the race starts.
                 link.takeIf { asian }?.let { "OnlyKDrama" to { onlyKDramaEntries(it) } },
-            ).filter { (site, _) -> OmniSettings.isEnabled(site) }.forEach { (_, lookup) -> launch { lookup() } }
+            ).filter { (site, _) -> OmniSettings.isEnabled(site) && !OmniSettings.isPaused(site) }.forEach { (_, lookup) -> launch { lookup() } }
         }
     }
 
@@ -289,6 +291,33 @@ internal object OmniStreamSites {
                     FourKHDHubParser.movieFiles(doc).map { FkEpisode(0, 0, it) }
                 }
             }.filterNotNull().flatten().ifEmpty { null }
+        }
+
+    suspend fun moviesDrive(link: OmniLink, name: String, callback: (ExtractorLink) -> Unit) {
+        val archives = moviesDriveArchives(link) ?: return
+        MoviesDriveSource.loadLinks(archives, link.episode.takeIf { link.series }, name, callback)
+    }
+
+    /** Older posts carry no IMDb id in the search index, so those are matched by name and year. */
+    private suspend fun moviesDriveArchives(link: OmniLink) =
+        cached(link.key("moviesdrive")) {
+            domains()
+            val hits = MoviesDriveSource.search(link.title)?.hits.orEmpty().mapNotNull { hit ->
+                val doc = hit.document ?: return@mapNotNull null
+                val raw = doc.title ?: return@mapNotNull null
+                val permalink = doc.permalink?.takeIf { it.startsWith("/") } ?: return@mapNotNull null
+                SiteHit(MoviesDriveSource.site + permalink to raw, VegamoviesParser.cleanTitle(raw), VegamoviesParser.year(raw),
+                    doc.imdbId, VegamoviesParser.isSeries(raw), raw)
+            }
+            val posts = OmniStreamParser.matches(hits, link.names, link.years, link.imdbId, link.series, link.season)
+            posts.take(MAX_PAGES).amap { (url, raw) ->
+                safely(TAG, "MoviesDrive post") {
+                    val archives = MoviesDriveSource.archives(url)
+                    // A heading without a season is the season the post title names, or the only one.
+                    if (!link.series) archives
+                    else archives.filter { (it.season ?: VegamoviesParser.part(raw)?.first ?: 1) == link.season }
+                }
+            }.filterNotNull().flatten().distinctBy { it.url }.ifEmpty { null }
         }
 
     suspend fun mkvBase(link: OmniLink, name: String, callback: (ExtractorLink) -> Unit) {

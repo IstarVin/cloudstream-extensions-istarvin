@@ -35,11 +35,14 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.Interceptor
 import java.net.URLEncoder
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * OmniStream: a TMDB catalog (movies, shows, anime, Asian drama) whose links come from every TMDB-keyed source in
- * this repo at once (Dulo, Movy, 7Movies, TonkaCine, Cno.to, BikiniFlix, TungTube, Flicx, plus KatDrama for Asian titles), the sites it finds the
- * title on by search ([OmniStreamSites]: Vegamovies, MoviesMod, 4KHDHub, UHDMovies, MkvBase, plus KissKH and GoPlay for Asian
+ * this repo at once (Dulo, Movy, 7Movies, TonkaCine, Cno.to, BikiniFlix, MoverNerds, FrameX, Flicx, plus KatDrama for Asian titles), the sites it finds the
+ * title on by search ([OmniStreamSites]: Vegamovies, MoviesMod, 4KHDHub, UHDMovies, MoviesDrive, MkvBase, plus KissKH and GoPlay for Asian
  * titles), and for anime also the AniList-keyed AnimoTv, Ani.pm, Reanime, AnimeX, KotoPlay and Flicx after a TMDB → AniList lookup. Their
  * resolvers are compiled in from `shared/`, and [OmniLinkRace] runs them in parallel against a deadline. Titles with
  * an IMDb id also get OpenSubtitles' subtitles from its Stremio addon ([OmniStremio]).
@@ -52,22 +55,15 @@ class OmniStream : MainAPI() {
     override val hasQuickSearch = true
     override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries, TvType.Anime, TvType.AnimeMovie, TvType.AsianDrama)
 
-    override val mainPage = mainPageOf(
-        "trending/all/week" to "Trending this week",
-        "movie/popular" to "Popular movies",
-        "tv/popular" to "Popular shows",
-        "discover/tv?with_genres=16&with_origin_country=JP&sort_by=popularity.desc" to "Anime",
-        "discover/movie?with_genres=16&with_origin_country=JP&sort_by=popularity.desc" to "Anime movies",
-        "discover/tv?with_origin_country=KR&without_genres=$NOT_DRAMA&sort_by=popularity.desc&vote_count.gte=20" to "K-Drama",
-        "discover/tv?with_origin_country=CN|TW&without_genres=$NOT_DRAMA&sort_by=popularity.desc&vote_count.gte=10" to "C-Drama",
-        "movie/now_playing?region=US" to "In theaters",
-        "movie/top_rated" to "Top rated movies",
-        "tv/top_rated" to "Top rated shows",
-    )
+    /** Read on every home page load, so a row switched in the settings shows on the next refresh. */
+    override val mainPage
+        get() = mainPageOf(*OmniHomeRows.active(OmniSettings::isRowOn).map { it.path to it.title }.toTypedArray())
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         val separator = if ('?' in request.data) '&' else '?'
-        val result = OmniTmdb.get("${request.data}${separator}page=$page")?.let { tryParseJson<OmniTmdbPage>(it) }
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val path = request.data.replace(OmniHomeRows.TODAY, today)
+        val result = OmniTmdb.get("$path${separator}page=$page")?.let { tryParseJson<OmniTmdbPage>(it) }
         // Only "trending/all" tags each result; the other rows are all one type.
         val type = if (request.data.contains("tv")) "tv" else "movie"
         val cards = OmniQuality.known()
@@ -249,9 +245,6 @@ class OmniStream : MainAPI() {
     companion object {
         private const val GOPLAY = "GoPlay"
 
-        /** Animation, reality, talk and news: what a drama row should leave out. */
-        private const val NOT_DRAMA = "16,10764,10767,10763"
-
         /**
          * The TMDB-keyed sources, the title-searched sites and the IMDb-keyed Stremio addons, each asking [find] for
          * the title (OmniAnime maps its AniList episode to TMDB there; a null skips them all).
@@ -287,13 +280,15 @@ class OmniStream : MainAPI() {
                     BikiniFlixSource.load(BikiniFlixLink(link.id, link.type, link.title, link.year, link.season, link.episode), "BikiniFlix", subs, links)
                 }
             },
-            "TungTube" to { subs, links -> find()?.let { link -> TungTubeSource.load(link, "TungTube", subs, links) } },
+            "MoverNerds" to { subs, links -> find()?.let { link -> StreamApiSource.moverNerds(link, "MoverNerds", subs, links) } },
+            "FrameX" to { subs, links -> find()?.let { link -> StreamApiSource.frameX(link, "FrameX", subs, links) } },
             // Skips titles without an IMDb id.
             "Flicx" to { _, links -> find()?.let { link -> FlicxSource.load(FlicxLink(link.imdbId, link.season, link.episode), "Flicx", links) } },
             "Vegamovies" to { _, links -> find()?.let { link -> OmniStreamSites.vegamovies(link, "Vegamovies", links) } },
             "MoviesMod" to { _, links -> find()?.let { link -> OmniStreamSites.moviesMod(link, "MoviesMod", links) } },
             "4KHDHub" to { _, links -> find()?.let { link -> OmniStreamSites.fourKHDHub(link, "4KHDHub", links) } },
             "UHDMovies" to { _, links -> find()?.let { link -> OmniStreamSites.uhdMovies(link, "UHDMovies", links) } },
+            "MoviesDrive" to { _, links -> find()?.let { link -> OmniStreamSites.moviesDrive(link, "MoviesDrive", links) } },
             "MkvBase" to { _, links -> find()?.let { link -> OmniStreamSites.mkvBase(link, "MkvBase", links) } },
             "NetMirror" to { subs, links -> find()?.let { link -> OmniStreamSites.netMirror(link, subs, links) } },
             // Skips titles without an IMDb id.

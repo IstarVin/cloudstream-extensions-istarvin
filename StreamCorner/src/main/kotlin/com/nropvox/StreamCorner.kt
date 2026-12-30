@@ -205,7 +205,7 @@ class StreamCorner internal constructor(
                             }
                             val link = if (key != null) {
                                 val playable = drmDash(url, requestHeaders, key.kid)
-                                newDrmExtractorLink(name, "$name $label", playable.url, ExtractorLinkType.DASH, CLEARKEY_UUID) {
+                                newDrmExtractorLink(name, LinkName.of(name, label), playable.url, ExtractorLinkType.DASH, CLEARKEY_UUID) {
                                     kid = jwk(key.kid)
                                     this.key = jwk(key.key)
                                     this.referer = referer
@@ -218,7 +218,7 @@ class StreamCorner internal constructor(
                                     Log.w(name, "skipping unresolved DRM: $label")
                                     return@withPermit false
                                 }
-                                newExtractorLink(name, "$name $label", url,
+                                newExtractorLink(name, LinkName.of(name, label), url,
                                     if (StreamCornerParser.isDash(url)) ExtractorLinkType.DASH else ExtractorLinkType.M3U8) {
                                     this.referer = referer
                                     this.headers = headers

@@ -131,7 +131,7 @@ class PPVst : MainAPI() {
                     }
                     if (playlist != null) {
                         Log.i(name, "${embed.label}: ${playlist.substringBefore("/secure/")}/secure/...")
-                        callback(newExtractorLink(name, "$name ${embed.label}".trim(), playlist, ExtractorLinkType.M3U8) {
+                        callback(newExtractorLink(name, LinkName.of(name, embed.label), playlist, ExtractorLinkType.M3U8) {
                             // No Referer: the CDN answers 403 to https://ppv.st/.
                             referer = ""
                             quality = PPVstParser.quality(embed.label)

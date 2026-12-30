@@ -395,23 +395,6 @@ object KayoanimeParser {
         (resolution.find(fileName) ?: resolution.find(label))?.groupValues?.get(1)?.toIntOrNull()
             ?: if (Regex("""\b4k\b""", RegexOption.IGNORE_CASE).containsMatchIn(fileName)) 2160 else null
 
-    /** `1080p · HEVC 10bit · Dual Audio` style tags, in a fixed order. */
-    fun tags(fileName: String): List<String> {
-        val codec = when {
-            Regex("""hevc|x265|h\.?265""", RegexOption.IGNORE_CASE).containsMatchIn(fileName) -> "HEVC"
-            Regex("""x264|h\.?264|avc""", RegexOption.IGNORE_CASE).containsMatchIn(fileName) -> "H.264"
-            else -> null
-        }
-        val tenBit = Regex("""10\s*-?\s*bit""", RegexOption.IGNORE_CASE).containsMatchIn(fileName)
-        val audio = when {
-            Regex("""dual[\s._-]*audio""", RegexOption.IGNORE_CASE).containsMatchIn(fileName) -> "Dual Audio"
-            Regex("""\bdual\b""", RegexOption.IGNORE_CASE).containsMatchIn(fileName) -> "Dual Audio"
-            else -> null
-        }
-        val subs = if (Regex("""multi[\s._-]*subs?""", RegexOption.IGNORE_CASE).containsMatchIn(fileName)) "Multi Subs" else null
-        return listOfNotNull(codec?.let { if (tenBit) "$it 10bit" else it }, audio, subs)
-    }
-
     /** The button text without the `[Private Drive]` marker (and its typos), for naming alternative copies. */
     fun shortLabel(label: String): String = label.replace(privateDrive, "").trim()
 

@@ -1,4 +1,4 @@
-version = 12
+version = 13
 
 cloudstream {
     authors = listOf("NropVox")
@@ -20,3 +20,6 @@ android.sourceSets.getByName("main").kotlin.directories.add("../shared/settingsu
 
 // The page, panel and container resolution is shared with OmniStream, which asks it for a title's episode.
 android.sourceSets.getByName("main").kotlin.directories.add("../shared/mkvdramasource")
+
+// The link name format every plugin shares.
+android.sourceSets.getByName("main").kotlin.directories.add("../shared/linkname")

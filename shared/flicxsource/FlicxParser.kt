@@ -45,8 +45,8 @@ object FlicxParser {
 
     /** What tells [server] apart from the others in the player's list; empty for the site's own first copy. */
     fun serverLabel(server: FlicxServer, index: Int): String = when {
-        server.lang == "sub" -> "Sub"
-        server.lang == "dub" -> "Dub"
+        server.lang == "sub" -> "SUB"
+        server.lang == "dub" -> "DUB"
         server.group == "external" -> server.name.orEmpty()
         index > 0 -> "Mirror $index"
         else -> ""

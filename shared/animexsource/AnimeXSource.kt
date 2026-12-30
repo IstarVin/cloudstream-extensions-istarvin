@@ -65,16 +65,17 @@ object AnimeXSource {
         suspend fun loadProvider(provider: String) {
             val sources = fetch<Sources>("$PP_API/sources?$episodeQuery&type=$lang&providerId=${encode(provider)}")
                 ?: return
-            // Each provider's media hosts check for the Referer of the embed it was scraped from.
-            val mediaHeaders = browserHeaders + sources.headers.orEmpty()
-            val label = "$name ${provider.replaceFirstChar { it.uppercase() }} ${lang.uppercase()}"
+            // Media hosts check for the Referer of the embed a provider was scraped from, or else the player's.
+            val mediaHeaders = browserHeaders + AnimeXMedia.headers + sources.headers.orEmpty()
+            val server = provider.replaceFirstChar { it.uppercase() }
+            val label = "$name $server ${lang.uppercase()}"
 
             for (source in sources.sources.orEmpty()) {
-                val url = source.url ?: continue
-                val isHls = source.type?.contains("mpegurl", ignoreCase = true) == true || url.contains(".m3u8")
+                val url = AnimeXMedia.stream(provider, source.url ?: continue) ?: continue
+                val isHls = source.type?.contains("mpegurl", ignoreCase = true) == true || url.contains(".m3u8") || url.endsWith("/master.txt")
                 // Segments sit behind fake .jpg/.html/.js names, so let the player probe the playlist.
-                callback(newExtractorLink(label, label, url, if (isHls) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO) {
-                    referer = sources.headers?.get("Referer") ?: ""
+                callback(newExtractorLink(label, LinkName.of(name, server, lang.uppercase()), url, if (isHls) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO) {
+                    referer = mediaHeaders["Referer"].orEmpty()
                     quality = source.quality?.let { getQualityFromName(it) } ?: Qualities.Unknown.value
                     headers = mediaHeaders
                 })
@@ -82,7 +83,7 @@ object AnimeXSource {
             }
 
             for (track in sources.tracks.orEmpty()) {
-                val url = track.url ?: continue
+                val url = AnimeXMedia.track(provider, track.url ?: continue) ?: continue
                 // Storyboard and thumbnail VTTs share the list with captions.
                 if (track.kind != null && track.kind != "captions" && track.kind != "subtitles") continue
                 val trackLabel = synchronized(seenSubtitles) {

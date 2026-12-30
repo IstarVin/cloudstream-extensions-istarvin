@@ -76,7 +76,7 @@ class MoviesModParserTest {
         assertEquals("https://links.modpro.blog/archives/160392", groups[1].buttons.single().url)
         assertFalse(MoviesModParser.isEpisodeList(groups[0].buttons.single().url))
         assertEquals(1080, MoviesModParser.quality(groups[1].heading))
-        assertEquals("{English-Hindi} 1080p 10bit [1.7GB]", MoviesModParser.tags(groups[1].heading))
+        assertEquals("MoviesMod [English, Hindi] 10BIT [1.7GB]", LinkName.of("MoviesMod", release = listOf(groups[1].heading)))
     }
 
     @Test fun seriesHeadingsNameSeasonAndSkipBatch() {

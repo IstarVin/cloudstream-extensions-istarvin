@@ -66,8 +66,6 @@ object OnlyKDramaParser {
     private val pageOf = Regex("""Page\s+(\d+)\s+of\s+(\d+)""", RegexOption.IGNORE_CASE)
     private val tmdbSize = Regex("""/t/p/(?:w\d+|original)/""")
     private val youtubeEmbed = Regex("""youtube\.com/embed/([A-Za-z0-9_-]+)""")
-    private val siteTag = Regex("""-?\s*\[?OnlyKDrama\.top\]?""", RegexOption.IGNORE_CASE)
-    private val dotsBetweenWords = Regex("""(?<=[A-Za-z0-9])\.(?=[A-Za-z])|(?<=\d[pi])\.(?=\d)""")
     private val whitespace = Regex("""\s+""")
     // Genre links that describe the upload, not the show.
     private val fileTags = setOf("zip file", "av1 file", "10bit file", "10-bit file", "2160p", "1080p", "720p", "480p", "index links",
@@ -268,15 +266,6 @@ object OnlyKDramaParser {
     }
 
     fun quality(name: String): Int = height.find(name)?.groupValues?.get(1)?.toIntOrNull() ?: 0
-
-    /** `100.Days.My.Prince.S01E01.1080p.AMZN.WEB-DL.Hindi.DDP2.0-…-[OnlyKDrama.top].mkv` → `1080p AMZN WEB-DL Hindi DDP2.0-…`. */
-    fun release(name: String): String {
-        val clean = name.replace(siteTag, "").removeSuffix(".mkv").removeSuffix(".mp4").trim().trimEnd('.', '-', ' ')
-        val tail = seasonEpisode.find(clean)?.let { clean.substring(it.range.last + 1) }
-            ?: height.find(clean)?.let { clean.substring(it.range.first) }
-            ?: clean
-        return tail.replace(dotsBetweenWords, " ").replace(whitespace, " ").trim().trim('.', '-', ' ').ifBlank { clean }
-    }
 
     /** GDFlix file page: only its PixelDrain button works without login or captcha. */
     fun gdflixPixeldrain(doc: Document): String? =

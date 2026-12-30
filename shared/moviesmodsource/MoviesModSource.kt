@@ -151,13 +151,13 @@ object MoviesModSource {
     /**
      * Gate → DriveSeed file page → its mirrors. Cloud (R2) and Direct (Cloudflare Worker) honour Range and seek;
      * Instant (Google) does not, so the player has to read the whole MKV before the first frame. True when anything
-     * was emitted. [label] describes the file in each link's name; [direct] turns the `/wfile/` page into its link.
+     * was emitted. [size] names the file's when the heading doesn't; [direct] turns the `/wfile/` page into its link.
      */
     suspend fun resolveGate(
         name: String,
         source: MmSource,
         emit: (ExtractorLink) -> Unit,
-        label: String = MoviesModParser.tags(source.heading),
+        size: String? = null,
         direct: suspend (String) -> String? = ::directLink,
     ): Boolean {
         val target = bypass(source.url) ?: return false
@@ -168,8 +168,9 @@ object MoviesModSource {
         val file = MoviesModParser.driveFile(MoviesModParser.body(filePage.body, filePage.url))
         val height = MoviesModParser.quality(file.name ?: source.heading).takeIf { it > 0 }
             ?: MoviesModParser.quality(source.heading).takeIf { it > 0 }
-        suspend fun link(source: String, kind: String, url: String, quality: Int?) = emit(newExtractorLink(
-            source, listOf("$name $kind", label).filter { it.isNotBlank() }.joinToString(" · "), url, ExtractorLinkType.VIDEO
+        suspend fun link(sourceName: String, server: String, url: String, quality: Int?) = emit(newExtractorLink(
+            sourceName, LinkName.of(name, server, release = listOf(source.heading, file.name), size = size,
+                height = height.takeIf { quality == null }), url, ExtractorLinkType.VIDEO
         ) { this.quality = quality ?: Qualities.Unknown.value })
 
         val cloud = file.cloud?.takeIf { hostReachable(it) }
@@ -184,7 +185,7 @@ object MoviesModSource {
         val instant = live.takeIf { it.isNotEmpty() }?.let { MoviesModLocalServer.publish(it) }
         // Next to a seekable link Instant ranks as Unknown so the seekable one is picked; alone it keeps its height so
         // the best quality plays.
-        instant?.let { link("$name Instant", "Instant (no seek)", it, if (cloud == null && worker == null) height else null) }
+        instant?.let { link("$name Instant", "Instant Download", it, if (cloud == null && worker == null) height else null) }
 
         val any = cloud != null || worker != null || instant != null
         if (!any) Log.w(TAG, "No playable mirror on ${filePage.url} (${file.name}): cloud=${file.cloud != null} direct=${file.direct != null} instant=${file.instant != null}/${file.instantV2 != null}")

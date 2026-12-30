@@ -198,11 +198,11 @@ object GoPlaySource {
         callback: (ExtractorLink) -> Unit
     ): Boolean {
         val resolved = resolve(data) ?: return false
-        val sourceName = listOfNotNull(label, resolved.server).joinToString(" ")
 
         // Manifest and subtitle URLs are single-use: hand them straight to the player, never prefetch.
         resolved.sources.forEachIndexed { index, resolvedSource ->
-            val linkName = listOfNotNull(sourceName, resolvedSource.label).joinToString(" - ")
+            val height = LinkName.height(resolvedSource.label)
+            val linkName = LinkName.of(label, resolved.server, resolvedSource.label.takeIf { height == null }, height = height)
             val clearKey = resolvedSource.clearKey
 
             val link = if (clearKey?.key != null && clearKey.keyId != null) {

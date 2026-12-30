@@ -1,4 +1,4 @@
-version = 1
+version = 2
 
 cloudstream {
     authors = listOf("NropVox")
@@ -22,3 +22,6 @@ cloudstream {
 
 // fli.cx's stream resolver is shared with OmniStream.
 android.sourceSets.getByName("main").kotlin.directories.add("../shared/flicxsource")
+
+// The link name format every plugin shares.
+android.sourceSets.getByName("main").kotlin.directories.add("../shared/linkname")

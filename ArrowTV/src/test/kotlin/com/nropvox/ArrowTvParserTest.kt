@@ -78,8 +78,10 @@ class ArrowTvParserTest {
         val sadie = mapper.readValue<ArrowTvProxyResponse>(text("flikhub-sadie-550.json")).source!!
         assertTrue(sadie.qualities!!.size > 2)
         val distinct = ArrowTvParser.distinctQualities(sadie.qualities)
-        assertEquals(listOf("720P", "480P"), distinct.map { it.quality })
-        assertEquals(listOf(720, 480), distinct.map { ArrowTvParser.qualityFromLabel(it.quality) })
+        // The 480P entries are the same 720 playlists again.
+        assertEquals(listOf("720P"), distinct.map { it.quality })
+        assertEquals(720, ArrowTvParser.flikhubQuality(distinct.first().copy(quality = "1080P")))
+        assertEquals(480, ArrowTvParser.flikhubQuality(ArrowTvProxyQuality("480P", "https://host.example/a.m3u8", "hls")))
         // Sadie's proxy URLs have no extension; they are still playlists.
         assertEquals(ArrowTvParser.Media.HLS, ArrowTvParser.mediaOf(distinct.first().url!!, distinct.first().type))
     }

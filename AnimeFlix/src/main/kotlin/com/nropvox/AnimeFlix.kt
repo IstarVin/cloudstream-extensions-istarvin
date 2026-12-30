@@ -197,8 +197,9 @@ class AnimeFlix : MainAPI() {
         val filePage = AnimeFlixParser.redirect(first.body)?.let { hop(absolute(origin, it)) } ?: first
         val file = AnimeFlixParser.driveFile(AnimeFlixParser.body(filePage.body, filePage.url))
         val height = AnimeFlixParser.quality(file.name ?: "").takeIf { it > 0 } ?: AnimeFlixParser.quality(label).takeIf { it > 0 }
-        suspend fun link(source: String, kind: String, url: String, quality: Int?) = newExtractorLink(
-            source, "$name $kind · $label", url, ExtractorLinkType.VIDEO
+        suspend fun link(source: String, server: String, url: String, quality: Int?) = newExtractorLink(
+            source, LinkName.of(name, server, release = listOf(label, file.name), height = height.takeIf { quality == null }),
+            url, ExtractorLinkType.VIDEO
         ) { this.quality = quality ?: Qualities.Unknown.value }
 
         // The R2 probe can take its full 5 s timeout, so the other mirrors resolve meanwhile.
@@ -216,7 +217,7 @@ class AnimeFlix : MainAPI() {
             // be read whole before the first frame, so it ranks Unknown and [loadLinks] puts the smallest first.
             val mkv = file.name?.endsWith(".mkv", true) == true
             val quality = if (links.isEmpty() && !mkv) height else null
-            links += Candidate(link("$name Instant", "Instant (no seek)", it, quality), if (mkv) file.sizeMb ?: Double.MAX_VALUE else null)
+            links += Candidate(link("$name Instant", "Instant Download", it, quality), if (mkv) file.sizeMb ?: Double.MAX_VALUE else null)
         }
         if (links.isEmpty()) Log.w(name, "No playable mirror on ${filePage.url} (${file.name})")
         links

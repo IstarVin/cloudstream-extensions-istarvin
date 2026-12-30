@@ -120,11 +120,11 @@ class Arc018 : MainAPI() {
                     val referer = "${URI(server.link).scheme}://$host/"
                     val html = app.get(server.link, referer = "$mainUrl/").text
                     for (stream in Arc018Parser.vidmolyStreams(html)) {
-                        emitHls("$name Vidmoly", stream, referer, emitted, callback)
+                        emitHls("Vidmoly", stream, referer, emitted, callback)
                     }
                 } else if (host == "mfw09.org") {
                     for (stream in Arc018Filemoon.resolve(server.link, "$mainUrl/")) {
-                        emitHls("$name Filemoon", stream, "https://$host/", emitted, callback)
+                        emitHls("Filemoon", stream, "https://$host/", emitted, callback)
                     }
                 }
             } catch (error: Exception) {
@@ -136,11 +136,12 @@ class Arc018 : MainAPI() {
     }
 
     private suspend fun emitHls(
-        label: String, url: String, referer: String, emitted: MutableSet<String>, callback: (ExtractorLink) -> Unit,
+        server: String, url: String, referer: String, emitted: MutableSet<String>, callback: (ExtractorLink) -> Unit,
     ) {
         if (!emitted.add(url)) return
+        val label = LinkName.of(name, server)
         val links = try {
-            generateM3u8(label, url, referer)
+            generateM3u8("$name $server", url, referer, name = label)
         } catch (error: Exception) {
             if (error is CancellationException) throw error
             Log.w(name, "Playlist: ${error.message}")

@@ -192,12 +192,7 @@ class OnlyKDramaParserTest {
         assertEquals(1080, OnlyKDramaParser.quality(files.first().name))
     }
 
-    @Test fun releaseLabels() {
-        assertEquals(
-            "1080p AMZN WEB-DL Hindi DDP2.0-Korean DDP2.0 H.264",
-            OnlyKDramaParser.release("100.Days.My.Prince.S01E01.1080p.AMZN.WEB-DL.Hindi.DDP2.0-Korean.DDP2.0.H.264-[OnlyKDrama.top].mkv"),
-        )
-        assertEquals("1080p WEBRip x264 AAC", OnlyKDramaParser.release("Yeonae.2005.1080p.WEBRip.x264.AAC-[OnlyKDrama.top].mkv"))
+    @Test fun heightOfReleaseName() {
         assertEquals(540, OnlyKDramaParser.quality("Robber.S01E01.540p.NF.WEB-DL.x265-SiN"))
     }
 
@@ -251,7 +246,7 @@ class OnlyKDramaParserTest {
         assertEquals("Crash.S02E01.480p.10bit.DSNP.WEB-DL.x265-[OnlyKDrama.top].mkv", first.file.name)
         assertEquals("175.24 MB", first.file.size)
         assertEquals(480, OnlyKDramaParser.quality(first.file.name))
-        assertEquals("480p 10bit DSNP WEB-DL x265", OnlyKDramaParser.release(first.file.name))
+        assertEquals("OnlyKDrama WEB-DL 10BIT X265 DSNP", LinkName.of("OnlyKDrama", release = listOf(first.file.name)))
         assertEquals("https://new12.xcloud.asia/941a0addcee4927", entries[1].file.url)
     }
 

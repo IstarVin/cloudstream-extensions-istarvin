@@ -69,9 +69,15 @@ object ArrowTvParser {
         }
     }
 
-    /** Flikhub repeats each quality once per upstream mirror; one link per label is enough. */
+    /** The height in the playlist's own path (`.../720/index_287.m3u8`); Sadie lists that one file as 1080P and 480P too. */
+    fun flikhubQuality(variant: ArrowTvProxyQuality): Int? {
+        val inner = variant.url?.let { runCatching { URLDecoder.decode(it, "UTF-8") }.getOrDefault(it) }.orEmpty()
+        return Regex("""/(\d{3,4})/index[^/]*\.m3u8""").find(inner)?.groupValues?.get(1)?.toIntOrNull() ?: qualityFromLabel(variant.quality)
+    }
+
+    /** Flikhub repeats each quality once per upstream mirror; one link per label and file is enough. */
     fun distinctQualities(qualities: List<ArrowTvProxyQuality>?): List<ArrowTvProxyQuality> =
-        qualities.orEmpty().filter { !it.url.isNullOrBlank() }.distinctBy { it.quality?.lowercase() }
+        qualities.orEmpty().filter { !it.url.isNullOrBlank() }.distinctBy { it.quality?.lowercase() }.distinctBy { it.url }
 
     private val iso3 by lazy {
         Locale.getISOLanguages().associateBy({ Locale(it).isO3Language }, { Locale(it).getDisplayLanguage(Locale.ENGLISH) })

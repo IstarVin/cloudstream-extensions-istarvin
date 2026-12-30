@@ -1,4 +1,4 @@
-version = 4
+version = 5
 
 cloudstream {
     authors = listOf("NropVox")
@@ -13,3 +13,6 @@ cloudstream {
 
 // 7movies' playback chain is shared with OmniStream.
 android.sourceSets.getByName("main").kotlin.directories.add("../shared/sevenmoviessource")
+
+// The link name format every plugin shares.
+android.sourceSets.getByName("main").kotlin.directories.add("../shared/linkname")

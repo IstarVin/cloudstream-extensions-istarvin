@@ -44,7 +44,7 @@ class FlicxParserTest {
     @Test fun animeKeepsOnlyHlsServers() {
         val server = FlicxParser.serverTiers(text("sources-anime-dub.json")).single().single()
         assertEquals("Beta", server.name)
-        assertEquals("Dub", FlicxParser.serverLabel(server, 0))
+        assertEquals("DUB", FlicxParser.serverLabel(server, 0))
     }
 
     @Test fun badServerAnswers() {

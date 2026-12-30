@@ -1,4 +1,4 @@
-version = 2
+version = 3
 
 cloudstream {
     authors = listOf("NropVox")
@@ -11,3 +11,6 @@ cloudstream {
 
 // Catalog parsing and stream signing are shared with OmniStream.
 android.sourceSets.getByName("main").kotlin.directories.add("../shared/netmirrorsource")
+
+// The link name format every plugin shares.
+android.sourceSets.getByName("main").kotlin.directories.add("../shared/linkname")

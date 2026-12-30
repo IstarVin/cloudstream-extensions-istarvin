@@ -75,6 +75,8 @@ class NexdriveResolver(private val tag: String) {
         mirrors.amap { (server, target) ->
             safely(tag, "$host $server") {
                 when {
+                    // The original file on a worker, with range support.
+                    server == NexdriveParser.FILE_SERVER -> sink.add("$host File", target, streamable = true, quality = null)
                     // Presigned R2 URLs with range support.
                     server.startsWith("FSLv2", ignoreCase = true) -> sink.add("$host FSLv2", target, streamable = true, quality = null)
                     // V-Cloud's plain FSL mirror (pub-*.r2.dev) resolves but never connects (TCP timeout) from

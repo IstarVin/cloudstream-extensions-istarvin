@@ -62,7 +62,7 @@ object AnimoStreamSource {
         return found.get()
     }
 
-    /** One provider; false when it has nothing for this episode. Links are named `<name> <langLabel> <server>`. */
+    /** One provider; false when it has nothing for this episode. */
     suspend fun emitServer(
         name: String,
         langLabel: String,
@@ -80,13 +80,13 @@ object AnimoStreamSource {
         val url = "$API/sources/$server?anilistId=$anilistId&episode=$episode&lang=$lang"
         val res = app.get(url, headers = browserHeaders + mapOf("Referer" to REFERER)).text
         val source = tryParseJson<StreamSources>(res) ?: return false
-        val label = "$name $langLabel ${source.server ?: server}"
+        val label = LinkName.of(name, source.server ?: server, langLabel.uppercase())
         var emittedAny = false
         if (source.type == "mp4") {
             val files = source.qualities.orEmpty().mapNotNull { q -> q.url?.let { it to height(q.quality) } }
                 .ifEmpty { listOfNotNull(source.url?.let { it to null }) }
             for ((file, height) in files) {
-                if (emit(name, "$label${height?.let { " ${it}p" }.orEmpty()}", file, ExtractorLinkType.VIDEO, height, emitted, callback)) emittedAny = true
+                if (emit(name, label, file, ExtractorLinkType.VIDEO, height, emitted, callback)) emittedAny = true
             }
         } else {
             val file = source.url ?: return false

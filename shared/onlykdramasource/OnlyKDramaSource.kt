@@ -122,11 +122,10 @@ object OnlyKDramaSource {
 
         suspend fun add(file: OkFile, host: String, url: String, streamable: Boolean) {
             if (!emitted.add(url)) return
-            val kind = if (streamable) "Stream" else "Download"
             val source = if (streamable) name else "$name Download"
-            val label = listOfNotNull(host, OnlyKDramaParser.release(file.name), file.size).joinToString(" · ")
+            val label = LinkName.of(name, host, "Download".takeUnless { streamable }, release = listOf(file.name), size = file.size)
             val height = OnlyKDramaParser.quality(file.name).takeIf { it > 0 } ?: Qualities.Unknown.value
-            callback(newExtractorLink(source, "$name [$kind] $label", url, ExtractorLinkType.VIDEO) {
+            callback(newExtractorLink(source, label, url, ExtractorLinkType.VIDEO) {
                 quality = height
             })
         }

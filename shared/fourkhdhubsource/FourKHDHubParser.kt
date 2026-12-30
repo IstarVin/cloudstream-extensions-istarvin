@@ -29,11 +29,6 @@ object FourKHDHubParser {
         """^(\d{3,4}p|4K|10Bit|DV|HDR.*|DV HDR|SDR|WEB-DL|WEBRip|BluRay|REMUX|VOD|HEVC|x26[45]|Movies|Series|Multi Audios?|Dual Audio)$""",
         RegexOption.IGNORE_CASE
     )
-    private val releaseTag = Regex(
-        // Lookarounds, not \b: `HDR10+` ends in a non-word character.
-        """(?<![A-Za-z0-9])(2160p|1080p|720p|480p|WEB-DL|WEBRip|BluRay|REMUX|HDR10\+|HDR|DoVi|DV|SDR|HEVC|x265|x264|AVC|H\.?26[45]|10bit|Atmos)(?![A-Za-z0-9])""",
-        RegexOption.IGNORE_CASE
-    )
 
     private fun Element.cleanText() = text().replace(' ', ' ').replace(whitespace, " ").trim()
 
@@ -170,8 +165,4 @@ object FourKHDHubParser {
     /** Pixel height named in a file name (`2160p`), or 0. */
     fun quality(name: String): Int = height.find(name)?.groupValues?.get(1)?.toIntOrNull()
         ?: if (Regex("""\b4K\b""", RegexOption.IGNORE_CASE).containsMatchIn(name)) 2160 else 0
-
-    /** Release tags of a file name for the link label: `2160p HDR10+ DV WEB-DL HEVC x265`. */
-    fun tags(name: String): String =
-        releaseTag.findAll(name).map { it.value }.distinctBy { it.lowercase() }.joinToString(" ")
 }

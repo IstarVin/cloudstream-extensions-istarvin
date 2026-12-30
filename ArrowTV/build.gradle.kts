@@ -1,4 +1,4 @@
-version = 2
+version = 3
 
 cloudstream {
     authors = listOf("NropVox")
@@ -22,3 +22,6 @@ cloudstream {
 
 // The stream chain (and the pure parser/models it needs) is shared with OmniStream.
 android.sourceSets.getByName("main").kotlin.directories.add("../shared/arrowtvsource")
+
+// The link name format every plugin shares.
+android.sourceSets.getByName("main").kotlin.directories.add("../shared/linkname")

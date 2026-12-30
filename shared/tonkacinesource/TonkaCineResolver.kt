@@ -111,9 +111,9 @@ internal object TonkaCineResolver {
             val label = "Vidnest ${provider.replaceFirstChar { it.uppercase() }}"
             emit(result.text("url"), label, result.text("type"), mediaHeaders)
             result.get("streams")?.takeIf { it.isArray }?.forEach { stream ->
-                emit(stream.text("url"), label + (stream.text("language")?.let { " - $it" } ?: ""),
+                emit(stream.text("url"), label,
                     stream.text("type"), mediaHeaders + stream.get("headers").asHeaders(),
-                    quality(stream.text("quality")))
+                    quality(stream.text("quality")), stream.text("language"))
             }
             tracks(result.get("subtitles"), mediaHeaders)
         }
@@ -133,17 +133,17 @@ internal object TonkaCineResolver {
                     loadExtractor(url, "$site/", subtitleCallback) { stream ->
                         if (emitted.add(stream.url)) {
                             found.set(true)
-                            callback(stream)
+                            callback(stream.named(name))
                         }
                     }
                 }
             }
         }
 
-        suspend fun emit(url: String?, label: String, type: String?, headers: Map<String, String>, height: Int? = null) {
+        suspend fun emit(url: String?, label: String, type: String?, headers: Map<String, String>, height: Int? = null, language: String? = null) {
             if (!isHttp(url) || !emitted.add(url!!)) return
             // Source priority uses source, so each player/server needs its own identifier too.
-            callback(newExtractorLink("$name - $label", "$name - $label", url,
+            callback(newExtractorLink(listOfNotNull(name, label, language).joinToString(" - "), LinkName.of(name, label, language), url,
                 if (type == "mp4" || URI(url).path.endsWith(".mp4", true)) ExtractorLinkType.VIDEO else ExtractorLinkType.M3U8) {
                 referer = headers.entries.firstOrNull { it.key.equals("Referer", true) }?.value.orEmpty()
                 this.headers = headers

@@ -1,4 +1,4 @@
-version = 8
+version = 9
 
 cloudstream {
     authors = listOf("NropVox")
@@ -13,3 +13,6 @@ cloudstream {
 
 // The flixcloud player chain is shared with OmniStream.
 android.sourceSets.getByName("main").kotlin.directories.add("../shared/reanimesource")
+
+// The link name format every plugin shares.
+android.sourceSets.getByName("main").kotlin.directories.add("../shared/linkname")

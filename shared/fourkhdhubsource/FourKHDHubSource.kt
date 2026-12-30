@@ -75,12 +75,12 @@ object FourKHDHubSource {
 
         suspend fun add(file: FkFile, host: String, url: String, streamable: Boolean) {
             if (!emitted.add(url)) return
-            val kind = if (streamable) "Stream" else "Download"
             val source = if (streamable) name else "$name Download"
-            val label = listOfNotNull(host, FourKHDHubParser.tags(file.name).ifBlank { null }, file.size).joinToString(" · ")
-            val height = FourKHDHubParser.quality(file.name).takeIf { it > 0 } ?: Qualities.Unknown.value
-            callback(newExtractorLink(source, "$name [$kind] $label", url, ExtractorLinkType.VIDEO) {
-                quality = if (streamable) height else Qualities.Unknown.value
+            val height = FourKHDHubParser.quality(file.name).takeIf { it > 0 }
+            val label = LinkName.of(name, host, "Download".takeUnless { streamable }, release = listOf(file.name), size = file.size,
+                height = height.takeUnless { streamable })
+            callback(newExtractorLink(source, label, url, ExtractorLinkType.VIDEO) {
+                quality = height?.takeIf { streamable } ?: Qualities.Unknown.value
             })
         }
     }
