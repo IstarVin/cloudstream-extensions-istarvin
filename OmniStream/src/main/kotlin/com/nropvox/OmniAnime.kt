@@ -86,33 +86,27 @@ class OmniAnime : MainAPI() {
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         val result = page(rowFilters(request.data), page)
-        val cards = OmniQuality.known()
-        val items = result?.media.orEmpty().mapNotNull { it.toSearchResponse(cards) }
+        val items = result?.media.orEmpty().mapNotNull { it.toSearchResponse() }
         return newHomePageResponse(HomePageList(request.name, items), hasNext = result?.pageInfo?.hasNextPage == true)
     }
 
     override suspend fun quickSearch(query: String): List<SearchResponse> = search(query, 1).items
 
-    override suspend fun search(query: String, page: Int): SearchResponseList = coroutineScope {
-        val cards = async { OmniQuality.search(query) }
+    override suspend fun search(query: String, page: Int): SearchResponseList {
         val result = page(mapOf("search" to query.trim(), "sort" to listOf("SEARCH_MATCH")), page)
-        val found = cards.await()
-        val items = result?.media.orEmpty().mapNotNull { it.toSearchResponse(found) }
-        newSearchResponseList(items, hasNext = result?.pageInfo?.hasNextPage == true)
+        val items = result?.media.orEmpty().mapNotNull { it.toSearchResponse() }
+        return newSearchResponseList(items, hasNext = result?.pageInfo?.hasNextPage == true)
     }
 
     private fun OmniAniMedia.displayTitle() = title?.english?.takeIf { it.isNotBlank() } ?: title?.romaji ?: title?.native
 
-    private fun OmniAniMedia.toSearchResponse(cards: Collection<FkCard>): SearchResponse? {
+    private fun OmniAniMedia.toSearchResponse(): SearchResponse? {
         val id = id ?: return null
         val title = displayTitle() ?: return null
-        val names = listOfNotNull(this.title?.english, this.title?.romaji)
-        val quality = OmniStreamParser.cardQuality(cards, names, startDate?.year, series = format != "MOVIE")
         return newAnimeSearchResponse(title, "$mainUrl/anime/$id", tvType(format)) {
             posterUrl = coverImage?.extraLarge ?: coverImage?.large
             year = startDate?.year
             score = Score.from100(averageScore)
-            this.quality = FourKHDHubSource.searchQuality(quality)
         }
     }
 
@@ -179,7 +173,6 @@ class OmniAnime : MainAPI() {
                 addEpisodes(DubStatus.Subbed, episodes)
             }
         }
-        val cards = OmniQuality.cached()
         return load.apply {
             posterUrl = anime.coverImage?.extraLarge ?: anime.coverImage?.large
             backgroundPosterUrl = anime.bannerImage ?: tmdb?.backdropPath?.let { "$IMAGES/original$it" }
@@ -196,7 +189,7 @@ class OmniAnime : MainAPI() {
                 anime.recommendations?.nodes.orEmpty().mapNotNull { it.media })
                 .filter { it.id != id }
                 .distinctBy { it.id }
-                .mapNotNull { it.toSearchResponse(cards) }
+                .mapNotNull { it.toSearchResponse() }
             addAniListId(id)
             addMalId(anime.idMal)
             addImdbId(zip?.imdbId)

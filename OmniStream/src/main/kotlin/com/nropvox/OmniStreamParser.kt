@@ -278,18 +278,6 @@ object OmniStreamParser {
         (movie + series).firstOrNull { it.isNotBlank() }
     }
 
-    // --- Quality badges ---
-
-    /**
-     * The quality of the 4KHDHub card that is this title: same name, kind and year. No year of slack here, unlike
-     * [yearMatches]: it put Dune (2021)'s badge on a 2020 short of the same name, and the site dates cards as TMDB does.
-     */
-    fun cardQuality(cards: Collection<FkCard>, names: List<String>, year: Int?, series: Boolean): String? {
-        if (year == null) return null
-        return cards.firstOrNull { it.year == year && it.series == series && it.quality != null && sameTitle(it.title, names) }
-            ?.quality
-    }
-
     // --- Title-searched sites ---
 
     /** A site's search hit, reduced to what matching needs. [label] is the raw post title, read for season mentions. */

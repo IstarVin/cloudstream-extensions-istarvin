@@ -29,8 +29,6 @@ import com.lagradost.cloudstream3.newTvSeriesSearchResponse
 import com.lagradost.cloudstream3.utils.AppUtils.parseJson
 import com.lagradost.cloudstream3.utils.AppUtils.tryParseJson
 import com.lagradost.cloudstream3.utils.ExtractorLink
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.Interceptor
@@ -66,24 +64,21 @@ class OmniStream : MainAPI() {
         val result = OmniTmdb.get("$path${separator}page=$page")?.let { tryParseJson<OmniTmdbPage>(it) }
         // Only "trending/all" tags each result; the other rows are all one type.
         val type = if (request.data.contains("tv")) "tv" else "movie"
-        val cards = OmniQuality.known()
-        val items = result?.results.orEmpty().mapNotNull { it.toSearchResponse(type, cards) }
+        val items = result?.results.orEmpty().mapNotNull { it.toSearchResponse(type) }
         return newHomePageResponse(HomePageList(request.name, items), hasNext = page < (result?.totalPages ?: 0))
     }
 
     override suspend fun quickSearch(query: String): List<SearchResponse> = search(query, 1).items
 
-    override suspend fun search(query: String, page: Int): SearchResponseList = coroutineScope {
-        val cards = async { OmniQuality.search(query) }
+    override suspend fun search(query: String, page: Int): SearchResponseList {
         val encoded = URLEncoder.encode(query.trim(), "UTF-8")
         val result = OmniTmdb.get("search/multi?query=$encoded&page=$page")?.let { tryParseJson<OmniTmdbPage>(it) }
-        val found = cards.await()
-        val items = result?.results.orEmpty().mapNotNull { it.toSearchResponse(null, found) }
-        newSearchResponseList(items, hasNext = page < (result?.totalPages ?: 0))
+        val items = result?.results.orEmpty().mapNotNull { it.toSearchResponse(null) }
+        return newSearchResponseList(items, hasNext = page < (result?.totalPages ?: 0))
     }
 
     /** People and poster-less entries are skipped. */
-    private fun OmniTmdbItem.toSearchResponse(defaultType: String?, cards: Collection<FkCard>): SearchResponse? {
+    private fun OmniTmdbItem.toSearchResponse(defaultType: String?): SearchResponse? {
         val type = mediaType ?: defaultType ?: return null
         val id = id ?: return null
         val title = title ?: name ?: return null
@@ -91,20 +86,16 @@ class OmniStream : MainAPI() {
         val year = (releaseDate ?: firstAirDate)?.take(4)?.toIntOrNull()
         val kind = OmniStreamParser.kind(genreIds, originCountry, originalLanguage)
         val url = "$mainUrl/$type/$id"
-        val names = listOfNotNull(title, originalTitle ?: originalName)
-        val quality = FourKHDHubSource.searchQuality(OmniStreamParser.cardQuality(cards, names, year, type == "tv"))
         val rating = voteAverage?.takeIf { it > 0 }?.let { Score.from10(it) }
         return when (type) {
             "movie" -> newMovieSearchResponse(title, url, if (kind == OmniStreamParser.KIND_ANIME) TvType.AnimeMovie else TvType.Movie) {
                 posterUrl = poster
                 this.year = year
-                this.quality = quality
                 score = rating
             }
             "tv" -> newTvSeriesSearchResponse(title, url, tvType(kind)) {
                 posterUrl = poster
                 this.year = year
-                this.quality = quality
                 score = rating
             }
             else -> null
@@ -132,9 +123,7 @@ class OmniStream : MainAPI() {
                 roleString = cast.character ?: cast.roles?.firstOrNull()?.character,
             )
         }
-        // Only the cards already read: the page doesn't wait for badges on its recommendations.
-        val cards = OmniQuality.cached()
-        val recommendations = details.recommendations?.results.orEmpty().mapNotNull { it.toSearchResponse(type, cards) }
+        val recommendations = details.recommendations?.results.orEmpty().mapNotNull { it.toSearchResponse(type) }
         val trailer = details.videos?.results.orEmpty()
             .firstOrNull { it.site == "YouTube" && it.type == "Trailer" && it.key != null }
             ?.let { "https://www.youtube.com/watch?v=${it.key}" }
