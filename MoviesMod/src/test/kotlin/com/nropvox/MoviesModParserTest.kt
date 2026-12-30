@@ -189,8 +189,8 @@ class MoviesModParserTest {
         assertEquals("https://driveseed.org/wfile/IbyEshXtHS", file.direct)
         assertEquals(480, MoviesModParser.quality(file.name!!))
         assertEquals(
-            "https://purple-tree-f504.solo020.workers.dev/b84382c9/driveseed.org/Runner.2026.480p.mkv",
-            MoviesModParser.workerLink(MoviesModParser.body(
+            listOf("https://purple-tree-f504.solo020.workers.dev/b84382c9/driveseed.org/Runner.2026.480p.mkv"),
+            MoviesModParser.workerLinks(MoviesModParser.body(
                 """<a href="/wfile/IbyEshXtHS?type=2" class="btn btn-outline-info">Server 2 </a>
                 <a href="https://purple-tree-f504.solo020.workers.dev/b84382c9/driveseed.org/Runner.2026.480p.mkv" type="button" class="btn btn-success" download>Download</a>""",
                 "https://driveseed.org/wfile/IbyEshXtHS?type=1"
@@ -219,6 +219,15 @@ class MoviesModParserTest {
         assertEquals("https://instant.video-gen.xyz/3923de60::466c2f06", file.instantV2)
         assertEquals("https://pub-ec84ec27.r2.dev/7cdce5bc/Dreamquil%202026.mkv", file.cloud)
         assertEquals("https://driveseed.org/wfile/UNwNEl2PHv", file.direct)
+    }
+
+    /** The gate's script writes its button URL JSON-escaped, with the ad parameter Cloudflare lets through. */
+    @Test fun gateButtonUrlKeepsItsParameters() {
+        assertEquals(
+            "https://en.thenaukriadda.in/?lp_go=lp-6b3511773c724&google_ads_rewards=1218",
+            MoviesModParser.goButton("""bg.setAttribute('href',"https:\/\/en.thenaukriadda.in\/?lp_go=lp-6b3511773c724&google_ads_rewards=1218");""")
+        )
+        assertEquals(null, MoviesModParser.goButton("""s_343('?go=abc123', 'x')"""))
     }
 
     @Test fun instantTargetIsPercentDecoded() {

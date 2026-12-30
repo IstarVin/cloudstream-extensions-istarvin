@@ -30,6 +30,7 @@ object MoviesModParser {
     private val imdb = Regex("""imdb\.com/title/(tt\d+)""")
     private val gateField = Regex("""_(lp|wp)_http2?""")
     private val goToken = Regex("""[?&](lp_go|go)=([\w-]+)""")
+    private val goButton = Regex("""https?:(?:\\?/){2}[^"'\s<>]+?[?&](?:lp_go|go)=[\w-]+[^"'\s<>]*""")
     private val jsRedirect = Regex("""location\.replace\(\s*["']([^"']+)["']""")
     private val metaRedirect = Regex("""url=([^"'\s>]+)""", RegexOption.IGNORE_CASE)
 
@@ -151,6 +152,10 @@ object MoviesModParser {
     /** The last hop: `?lp_go=<token>` (or `?go=` on the old gate), which wants cookie `<token>=<*_http2 value>`. */
     fun goToken(html: String): Pair<String, String>? = goToken.find(html)?.let { it.groupValues[1] to it.groupValues[2] }
 
+    /** The gate button's whole URL as its script writes it, extra parameters included (`\/` escaped in JSON). */
+    fun goButton(html: String): String? = goButton.find(html)?.value
+        ?.replace("\\/", "/")?.replace("\\u0026", "&")?.replace("&amp;", "&")
+
     fun http2(form: MmForm): String? = form.fields.entries.firstOrNull { it.key.endsWith("_http2") }?.value
 
     /** The target of a `location.replace("…")` page (with `\/` escapes), or of a meta refresh. */
@@ -173,9 +178,9 @@ object MoviesModParser {
         return DriveFile(name, button("Cloud Download"), button("Instant Download"), direct, button("Instant Download V2"))
     }
 
-    /** The Cloudflare Worker download link on a `/wfile/<code>?type=1` page. */
-    fun workerLink(doc: Document): String? =
-        doc.selectFirst("a.btn[href*=workers.dev]")?.attr("abs:href")?.ifBlank { null }
+    /** The Cloudflare Worker download links on a `/wfile/<code>?type=1` page. */
+    fun workerLinks(doc: Document): List<String> =
+        doc.select("a.btn[href*=workers.dev]").map { it.attr("abs:href") }.filter { it.isNotBlank() }.distinct()
 
     /**
      * The Instant redirectors answer `302 https://video-seed.dev/?url=<google URL>`; the player wants the Google URL.

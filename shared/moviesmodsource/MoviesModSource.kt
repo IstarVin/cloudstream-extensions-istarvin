@@ -32,7 +32,8 @@ import java.util.concurrent.TimeUnit
 
 /**
  * MoviesMod's search and stream resolver: modpro.blog link pages, then a SafeLink ad gate, then DriveSeed, which hosts
- * each file on R2 and behind a Google "Instant" mirror. Shared by the MoviesMod and OmniStream plugins.
+ * each file on R2 and behind a Google "Instant" mirror. Shared by the MoviesMod and OmniStream plugins; UHDMovies uses
+ * the same gate and file host, so it resolves through [resolveGate] too.
  */
 object MoviesModSource {
     // The site rotates its domain (.tw, .fi, .free and now .ceo, each redirecting to the next); the modpro, gate and
@@ -150,16 +151,21 @@ object MoviesModSource {
     /**
      * Gate → DriveSeed file page → its mirrors. Cloud (R2) and Direct (Cloudflare Worker) honour Range and seek;
      * Instant (Google) does not, so the player has to read the whole MKV before the first frame. True when anything
-     * was emitted.
+     * was emitted. [label] describes the file in each link's name; [direct] turns the `/wfile/` page into its link.
      */
-    private suspend fun resolveGate(name: String, source: MmSource, emit: (ExtractorLink) -> Unit): Boolean {
+    suspend fun resolveGate(
+        name: String,
+        source: MmSource,
+        emit: (ExtractorLink) -> Unit,
+        label: String = MoviesModParser.tags(source.heading),
+        direct: suspend (String) -> String? = ::directLink,
+    ): Boolean {
         val target = bypass(source.url) ?: return false
         val origin = originOf(target)
         // DriveSeed's /r?key= page only redirects to /file/<code> with a relative location.replace.
         val first = hop(target)
         val filePage = (MoviesModParser.redirect(first.body) ?: first.location)?.let { hop(absolute(origin, it)) } ?: first
         val file = MoviesModParser.driveFile(MoviesModParser.body(filePage.body, filePage.url))
-        val label = MoviesModParser.tags(source.heading)
         val height = MoviesModParser.quality(file.name ?: source.heading).takeIf { it > 0 }
             ?: MoviesModParser.quality(source.heading).takeIf { it > 0 }
         suspend fun link(source: String, kind: String, url: String, quality: Int?) = emit(newExtractorLink(
@@ -168,8 +174,8 @@ object MoviesModSource {
 
         val cloud = file.cloud?.takeIf { hostReachable(it) }
         cloud?.let { link(name, "Cloud", it, height) }
-        val direct = file.direct?.let { directLink(it) }
-        direct?.let { link(name, "Direct", it, height) }
+        val worker = file.direct?.let { direct(it) }
+        worker?.let { link(name, "Direct", it, height) }
         // Two redirectors lead to Google's copy, whose URLs die within a minute: the link is a loopback URL that asks
         // them again on every request (see [MoviesModLocalServer]). Asking once here only tells whether the file is there.
         val live = listOfNotNull(file.instant, file.instantV2).filter { redirector ->
@@ -178,23 +184,27 @@ object MoviesModSource {
         val instant = live.takeIf { it.isNotEmpty() }?.let { MoviesModLocalServer.publish(it) }
         // Next to a seekable link Instant ranks as Unknown so the seekable one is picked; alone it keeps its height so
         // the best quality plays.
-        instant?.let { link("$name Instant", "Instant (no seek)", it, if (cloud == null && direct == null) height else null) }
+        instant?.let { link("$name Instant", "Instant (no seek)", it, if (cloud == null && worker == null) height else null) }
 
-        val any = cloud != null || direct != null || instant != null
+        val any = cloud != null || worker != null || instant != null
         if (!any) Log.w(TAG, "No playable mirror on ${filePage.url} (${file.name}): cloud=${file.cloud != null} direct=${file.direct != null} instant=${file.instant != null}/${file.instantV2 != null}")
         return any
     }
 
-    /** The worker link of `/wfile/<code>?type=1`, if it serves the file; per file it answers 206, 403 or 500. */
+    /**
+     * The first worker link of `/wfile/<code>?type=1` that serves the file. The page lists up to three, and each
+     * answers 206, 301, 403 or 500 on its own.
+     */
     private suspend fun directLink(wfile: String): String? = safely("direct $wfile") {
         val page = hop("$wfile?type=1")
-        val url = MoviesModParser.workerLink(MoviesModParser.body(page.body, page.url)) ?: return@safely null
-        url.takeIf { rangeStatus(it) == 206 }
+        MoviesModParser.workerLinks(MoviesModParser.body(page.body, page.url)).firstOrNull { rangeStatus(it) == 206 }
     }
 
     /**
      * The SafeLink gate: GET the sid page, POST its landing form, POST the step form, then GET `?lp_go=<token>` with
      * cookie `<token>=<_lp_http2>`; the answer `location.replace`s to the file host. Returns that target URL.
+     * The page's own button URL is used where it has one: it carries an ad parameter without which Cloudflare
+     * challenges the request.
      */
     private suspend fun bypass(url: String): String? {
         val origin = originOf(url)
@@ -203,8 +213,9 @@ object MoviesModSource {
         val page = app.post(step.action, data = step.fields, timeout = 30L).text
         val (key, token) = MoviesModParser.goToken(page) ?: return null
         val http2 = MoviesModParser.http2(step) ?: return null
+        val button = MoviesModParser.goButton(page)?.takeIf { it.startsWith("$origin/") } ?: "$origin/?$key=$token"
         val go = pastChallenge {
-            app.get("$origin/?$key=$token", cookies = mapOf(token to http2), allowRedirects = false, interceptor = it, timeout = 60L)
+            app.get(button, cookies = mapOf(token to http2), allowRedirects = false, interceptor = it, timeout = 60L)
         }
         if (challenged(go)) Log.w(TAG, "gate $origin: HTTP ${go.code}, Cloudflare challenge not passed")
         // CloudflareKiller's replay follows redirects, so it may already be at the file host.

@@ -1,4 +1,4 @@
-version = 7
+version = 8
 
 cloudstream {
     authors = listOf("NropVox")
@@ -11,5 +11,5 @@ cloudstream {
     isCrossPlatform = true
 }
 
-// The MoviesMod gate and DriveSeed chain is shared with OmniStream.
+// The MoviesMod gate and DriveSeed chain is shared with OmniStream and UHDMovies.
 android.sourceSets.getByName("main").kotlin.directories.add("../shared/moviesmodsource")

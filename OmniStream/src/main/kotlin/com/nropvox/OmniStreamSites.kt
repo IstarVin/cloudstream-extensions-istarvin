@@ -68,7 +68,8 @@ internal object OmniStreamSites {
             OmniStreamParser.domain(json, "vegamovies")?.let { VegamoviesSource.site = it }
             OmniStreamParser.domain(json, "moviesmod")?.let { MoviesModSource.site = it }
             OmniStreamParser.domain(json, "4khdhub")?.let { FourKHDHubSource.site = it }
-            Log.i(TAG, "Domains: ${VegamoviesSource.site}, ${MoviesModSource.site}, ${FourKHDHubSource.site}")
+            OmniStreamParser.domain(json, "uhdmovies")?.let { UhdMoviesSource.site = it }
+            Log.i(TAG, "Domains: ${VegamoviesSource.site}, ${MoviesModSource.site}, ${FourKHDHubSource.site}, ${UhdMoviesSource.site}")
         }
     }
 
@@ -107,6 +108,8 @@ internal object OmniStreamSites {
                 "MkvBase" to { if (link.series) MkvBaseSource.warm() else mkvBaseResults(link) },
                 single?.let { "Vegamovies" to { vegamoviesPages(it) } },
                 single?.let { "MoviesMod" to { moviesModSources(it) } },
+                // The index is the slow part and is shared by every title.
+                "UHDMovies" to { if (single != null) uhdMoviesFiles(single) else UhdMoviesSource.index() },
                 single?.takeIf { asian }?.let { "KissKH" to { kissKHEpisodes(it) } },
                 single?.takeIf { asian }?.let { "GoPlay" to { goPlayTitle(it) } },
                 single?.takeIf { asian }?.let { "MkvDrama" to { mkvDramaTitle(it) } },
@@ -221,6 +224,45 @@ internal object OmniStreamSites {
                     }
                 }
             }.filterNotNull().flatten().ifEmpty { null }
+        }
+
+    suspend fun uhdMovies(link: OmniLink, name: String, callback: (ExtractorLink) -> Unit) {
+        val files = uhdMoviesFiles(link) ?: return
+        val wanted = if (link.series) files.filter { it.season == link.season && it.episode == link.episode } else files
+        if (wanted.isNotEmpty()) UhdMoviesSource.loadLinks(UhdMoviesParser.pick(wanted.map { it.file }), name, callback)
+    }
+
+    /**
+     * A season's or movie's files. Posts carry no ids, so they are matched by name and year in the sitemap index; a
+     * movie is also looked for inside collection posts named after it or its first film.
+     */
+    private suspend fun uhdMoviesFiles(link: OmniLink) =
+        cached(link.key("uhdmovies")) {
+            domains()
+            val index = UhdMoviesSource.index()
+            val hits = index.filterNot { it.collection }
+                .map { SiteHit(it.url, it.title, it.year, series = it.series, label = it.label) }
+            val urls = OmniStreamParser.matches(hits, link.names, link.years, null, link.series, link.season)
+            val collections = if (link.series) emptyList() else {
+                val wanted = link.names.map(OmniStreamParser::normalizeTitle)
+                index.filter { entry ->
+                    val title = OmniStreamParser.normalizeTitle(entry.title)
+                    entry.collection && title.isNotEmpty() && wanted.any { it.startsWith(title) }
+                }.map { it.url }
+            }
+            (urls.take(MAX_PAGES) + collections.take(MAX_PAGES)).amap { url ->
+                safely(TAG, "UHDMovies post") {
+                    val post = UhdMoviesSource.post(url) ?: return@safely null
+                    when {
+                        link.series -> post.releases.filter { it.season == link.season }
+                        post.collection -> post.releases.filter { release ->
+                            release.movie?.let { OmniStreamParser.sameTitle(it, link.names) } == true &&
+                                OmniStreamParser.yearMatches(release.year, link.years)
+                        }
+                        else -> post.releases
+                    }
+                }
+            }.filterNotNull().flatten().distinctBy { it.file.url }.ifEmpty { null }
         }
 
     suspend fun fourKHDHub(link: OmniLink, name: String, callback: (ExtractorLink) -> Unit) {
