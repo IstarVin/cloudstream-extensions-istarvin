@@ -87,12 +87,12 @@ object OnlyKDramaSource {
                 Host.HUBCLOUD, Host.PIXELDRAIN -> hosts.resolve(file.url, add)
                 Host.GDFLIX -> safely(name, "GDFlix") {
                     val pixeldrain = OnlyKDramaParser.gdflixPixeldrain(app.get(file.url, timeout = 30L).document) ?: return@safely
-                    hosts.resolve(pixeldrain) { _, url, streamable, _ -> sink.add(file, "GDFlix Pixeldrain", url, streamable) }
+                    hosts.resolve(pixeldrain) { _, url, streamable, _ -> sink.add(file, "GDFlix [Pixeldrain]", url, streamable) }
                 }
                 // The other hosts answer in seconds. An unsolved XCloud challenge would hold loadLinks open until the
                 // app's timeout, so XCloud gets a budget; Cloudflare clearance it earns meanwhile still serves the next play.
                 Host.XCLOUD -> safely(name, "XCloud") { withTimeoutOrNull(XCLOUD_BUDGET_MS) { xcloud(file, name, sink) } }
-                Host.DIRECT -> sink.add(file, "Worker", file.url, streamable = true)
+                Host.DIRECT -> sink.add(file, "[Worker]", file.url, streamable = true)
                 Host.OTHER -> Unit
             }
         }
@@ -109,7 +109,7 @@ object OnlyKDramaSource {
                 val headers = xcloud.headers(redirect)
                 val target = noFollow(redirect, headers, referer = servers)
                     .headers["location"]?.takeIf { it.startsWith("http") } ?: return@safely
-                sink.add(file, "XCloud $server", target, streamable = true)
+                sink.add(file, "XCloud [$server]", target, streamable = true)
             }
         }
     }
@@ -123,7 +123,7 @@ object OnlyKDramaSource {
         suspend fun add(file: OkFile, host: String, url: String, streamable: Boolean) {
             if (!emitted.add(url)) return
             val source = if (streamable) name else "$name Download"
-            val label = LinkName.of(name, host, "Download".takeUnless { streamable }, release = listOf(file.name), size = file.size)
+            val label = LinkName.of(name, "Download".takeUnless { streamable }, host = host, release = listOf(file.name), size = file.size)
             val height = OnlyKDramaParser.quality(file.name).takeIf { it > 0 } ?: Qualities.Unknown.value
             callback(newExtractorLink(source, label, url, ExtractorLinkType.VIDEO) {
                 quality = height

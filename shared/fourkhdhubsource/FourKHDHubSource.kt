@@ -77,7 +77,7 @@ object FourKHDHubSource {
             if (!emitted.add(url)) return
             val source = if (streamable) name else "$name Download"
             val height = FourKHDHubParser.quality(file.name).takeIf { it > 0 }
-            val label = LinkName.of(name, host, "Download".takeUnless { streamable }, release = listOf(file.name), size = file.size,
+            val label = LinkName.of(name, "Download".takeUnless { streamable }, host = host, release = listOf(file.name), size = file.size,
                 height = height.takeUnless { streamable })
             callback(newExtractorLink(source, label, url, ExtractorLinkType.VIDEO) {
                 quality = height?.takeIf { streamable } ?: Qualities.Unknown.value

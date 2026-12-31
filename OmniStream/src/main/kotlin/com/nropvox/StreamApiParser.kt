@@ -25,6 +25,7 @@ internal object StreamApiParser {
 
     private val mapper = ObjectMapper()
     private val heightLabel = Regex("""(\d{3,4})p""", RegexOption.IGNORE_CASE)
+    private val endingHeight = Regex("""(?: ·)? (?:\d{3,4}p|4K)$""", RegexOption.IGNORE_CASE)
     // `…/hls/<id>/720/index.m3u8`: these are labelled "1080p / Auto", but the path is what is served.
     private val heightPath = Regex("""/hls(?:_\w+)?/[^/]+/(\d{3,4})/""")
 
@@ -49,7 +50,11 @@ internal object StreamApiParser {
 
     fun frameX(json: String): Answer {
         val root = read(json) ?: return Answer(emptyList(), emptyList())
-        return Answer(distinct(root.path("sources").mapNotNull { stream(it, it.text("server") ?: "Server") }), subtitles(root))
+        val streams = root.path("sources").mapNotNull { node ->
+            // `Prism · English · 1080p`: the player shows a known height itself.
+            stream(node, node.text("server") ?: "Server")?.let { if (it.height == null) it else it.copy(label = it.label.replace(endingHeight, "")) }
+        }
+        return Answer(distinct(streams), subtitles(root))
     }
 
     /** The same file comes back from several backends, signed differently each time, so the query doesn't count. */

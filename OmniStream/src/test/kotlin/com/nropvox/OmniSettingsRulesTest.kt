@@ -35,17 +35,19 @@ class OmniSettingsRulesTest {
         // A link of unknown quality counts by the height in its name.
         assertTrue(hides(Rules(maxHeight = 1080), "Movy [Boise] [4K]", 400))
         assertTrue(hides(Rules(maxHeight = 720), "X 1080p", 400))
-        assertFalse(hides(Rules(maxHeight = 1080), "4KHDHub [HubCloud] 1080p", 400))
+        assertFalse(hides(Rules(maxHeight = 1080), "4KHDHub HubCloud 10Gbps [Download] 1080p", 400))
         assertTrue(hides(Rules(maxSizeGb = 10), "X [10.8GB]"))
         assertFalse(hides(Rules(maxSizeGb = 10), "X [880MB]"))
         assertFalse(hides(Rules(maxSizeGb = 3), "X"))
+        // A link speed is not a size.
+        assertFalse(hides(Rules(maxSizeGb = 3), "Vegamovies V-Cloud GD 10 Gbps [Download] [1.2GB]"))
         assertFalse(hides(Rules(), "X HDCAM AV1 DV [90GB]", 2160))
     }
 
     @Test fun hubCloudLinksStayListedWhenDead() {
-        assertTrue(OmniLinkFilter.staysListed("4KHDHub [HubCloud File] BLURAY REMUX H264 [9.73 GB]"))
-        assertTrue(OmniLinkFilter.staysListed("Vegamovies [V-Cloud FSLv2] [200MB/E]"))
-        assertFalse(OmniLinkFilter.staysListed("Vegamovies [V-Cloud Pixeldrain]"))
+        assertTrue(OmniLinkFilter.staysListed("4KHDHub HubCloud [Instant Download] BLURAY REMUX H264 [9.73 GB]"))
+        assertTrue(OmniLinkFilter.staysListed("Vegamovies [FSLv2] [200MB/E]"))
+        assertFalse(OmniLinkFilter.staysListed("Vegamovies [Pixeldrain]"))
         assertFalse(OmniLinkFilter.staysListed("ArrowTV [Berlin]"))
     }
 

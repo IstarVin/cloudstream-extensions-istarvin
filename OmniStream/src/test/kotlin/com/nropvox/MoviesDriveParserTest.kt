@@ -17,8 +17,8 @@ class MoviesDriveParserTest {
         assertEquals("https://mdrive.lol/archive/18844/", archives.last().url)
         assertTrue(archives.all { it.season == null })
         assertEquals("10.8GB", MoviesDriveParser.size(archives.last().heading))
-        val name = LinkName.of("MoviesDrive", "HubCloud FSLv2", release = listOf(archives.last().heading), size = "10.8GB")
-        assertTrue(name, name.startsWith("MoviesDrive [HubCloud FSLv2] [Hindi, English] ") && name.endsWith(" [10.8GB]"))
+        val name = LinkName.of("MoviesDrive", host = "HubCloud [FSLv2]", release = listOf(archives.last().heading), size = "10.8GB")
+        assertTrue(name, name.startsWith("MoviesDrive HubCloud [FSLv2] [Hindi, English] ") && name.endsWith(" [10.8GB]"))
     }
 
     @Test fun showArchivesCarryTheirSeasonAndNoZips() {

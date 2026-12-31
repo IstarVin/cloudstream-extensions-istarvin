@@ -37,7 +37,7 @@ internal object OmniLinkFilter {
             (rules.maxHeight > 0 && (if (quality == UNKNOWN_QUALITY) namedHeight(name) ?: 0 else quality) > rules.maxHeight) ||
             (rules.maxSizeGb > 0 && (sizeGb(name) ?: 0.0) > rules.maxSizeGb)
 
-    private val alwaysListed = Regex("""\[(?:HubCloud\b|V-Cloud FSL)""")
+    private val alwaysListed = Regex(""" HubCloud\b| \[FSL""")
 
     /** HubCloud's servers and V-Cloud's FSL ones come and go, so their links are listed even when the probe fails. */
     fun staysListed(name: String) = alwaysListed.containsMatchIn(name)

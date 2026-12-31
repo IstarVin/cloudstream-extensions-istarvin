@@ -8,16 +8,25 @@ class LinkNameTest {
     private fun release(text: String) = LinkName.of("Site", release = listOf(text))
 
     @Test fun labelsGoInBrackets() {
-        assertEquals("Reanime [Kiwi] [DUB]", LinkName.of("Reanime", "Kiwi", "DUB"))
+        assertEquals("AnimeX [Kiwi] [DUB]", LinkName.of("AnimeX", "Kiwi", "DUB"))
         assertEquals("BikiniFlix", LinkName.of("BikiniFlix", null, "", "Auto"))
         assertEquals("Site [FSL Server]", LinkName.of("Site", "[FSL Server]", "fsl server"))
     }
 
+    @Test fun hostsStandBehindTheSource() {
+        assertEquals("Reanime Kiwi [Dub]", LinkName.of("Reanime", "Dub", host = "Kiwi"))
+        assertEquals("FrameX • Vexa", LinkName.of("FrameX", host = "• Vexa"))
+        assertEquals("Vegamovies [Pixeldrain]", LinkName.of("Vegamovies", null, host = "[Pixeldrain]"))
+        assertEquals("Site", LinkName.of("Site", host = " "))
+        // The host already says so.
+        assertEquals("4KHDHub HubCloud 10Gbps [Download]", LinkName.of("4KHDHub", "Download", host = "HubCloud 10Gbps [Download]"))
+    }
+
     @Test fun fileLinksCarryTagsAndSize() {
-        assertEquals("4KHDHub [HubCloud FSLv2] WEB-DL HEVC X265 ATMOS HDR10+ DV AMZN [14.36 GB]", LinkName.of("4KHDHub", "HubCloud FSLv2",
+        assertEquals("4KHDHub HubCloud [FSLv2] WEB-DL HEVC X265 ATMOS HDR10+ DV AMZN [14.36 GB]", LinkName.of("4KHDHub", host = "HubCloud [FSLv2]",
             release = listOf("Verity (2026) 2160p HDR10+ DV AMZN WEB-DL HEVC x265 Atmos"), size = "14.36 GB"))
-        assertEquals("Vegamovies [G-Direct] [Download] [Hindi, English] 1080p WEB-DL X264 [2.3GB]", LinkName.of("Vegamovies", "G-Direct",
-            "Download", release = listOf("Runner (2026) {Hindi-English} WEB-DL 1080p x264 [2.3GB]"), height = 1080))
+        assertEquals("Vegamovies V-Cloud GD 10 Gbps [Download] [Hindi, English] 1080p WEB-DL X264 [2.3GB]", LinkName.of("Vegamovies",
+            "Download", host = "V-Cloud GD 10 Gbps", release = listOf("Runner (2026) {Hindi-English} WEB-DL 1080p x264 [2.3GB]"), height = 1080))
         assertEquals("Site 4K", LinkName.of("Site", height = 2160))
         assertEquals("Site", LinkName.of("Site", height = 0))
     }
@@ -50,7 +59,7 @@ class LinkNameTest {
     }
 
     @Test fun severalTextsMerge() {
-        assertEquals("MoviesMod [Cloud] [English, Hindi] WEB-DL 10BIT X265 [1.7GB]", LinkName.of("MoviesMod", "Cloud",
+        assertEquals("MoviesMod Driveseed [Cloud] [English, Hindi] WEB-DL 10BIT X265 [1.7GB]", LinkName.of("MoviesMod", "Cloud", host = "Driveseed",
             release = listOf("Download Runner (2026) {English-Hindi} 1080p 10bit [1.7GB]", "Runner.2026.1080p.10bit.WEB-DL.x265.mkv")))
     }
 

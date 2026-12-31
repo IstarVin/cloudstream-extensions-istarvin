@@ -17,7 +17,8 @@ import java.io.IOException
 import java.net.URI
 
 /**
- * Receives each playable file a host link resolves to. [host] names the hop chain for the link label. Streamable
+ * Receives each playable file a host link resolves to. [host] names the file host and its server the way
+ * StreamPlay does (`HubCloud [FSLv2]`; V-Cloud's servers stand alone: `[FSLv2]`), for [LinkName.of]. Streamable
  * files answer HTTP range requests, so the player can seek; download-only ones (Google `video-downloads` files
  * behind G-Direct, 10Gbps and Vegadrop originals) ignore Range and resend the whole file. [quality] is set only for
  * transcodes, whose height replaces the one in the page heading.
@@ -36,13 +37,13 @@ class NexdriveResolver(private val tag: String) {
     suspend fun resolve(url: String, sink: NexdriveSink) {
         when (NexdriveParser.host(url)) {
             Host.GDIRECT -> safely(tag, "G-Direct") {
-                gdirect(url)?.let { sink.add("G-Direct", it, streamable = false, quality = null) }
+                gdirect(url)?.let { sink.add("V-Cloud GD 10 Gbps", it, streamable = false, quality = null) }
             }
             Host.VCLOUD -> safely(tag, "V-Cloud") { vcloud(url, sink) }
             Host.HUBCLOUD -> safely(tag, "HubCloud") { hubcloud(url, sink) }
             Host.VDRIVE -> safely(tag, "V-Drive") { vdrive(url, sink) }
             Host.PIXELDRAIN -> safely(tag, "Pixeldrain") {
-                pixeldrain(url)?.let { sink.add("Pixeldrain", it, streamable = true, quality = null) }
+                pixeldrain(url)?.let { sink.add("[Pixeldrain]", it, streamable = true, quality = null) }
             }
             // Filepress (interactive Turnstile), Gofile (signed rotating token, bans stale ones),
             // VikingFile (Turnstile), 1fichier and MegaUp (wait/captcha pages) cannot be resolved headless.
@@ -60,7 +61,7 @@ class NexdriveResolver(private val tag: String) {
         if (next == null) return
         val mirrors = NexdriveParser.mirrors(vcloudGate.get(next).document)
         Log.d(tag, "V-Cloud servers: ${mirrors.joinToString { it.first }}")
-        cloudMirrors("V-Cloud", mirrors, sink)
+        cloudMirrors("V-Cloud", "", mirrors, sink)
     }
 
     // HubCloud is the same server list as V-Cloud without the Cloudflare challenge.
@@ -68,25 +69,29 @@ class NexdriveResolver(private val tag: String) {
         val next = NexdriveParser.hubcloudNext(app.get(url, timeout = 30L).document) ?: return
         val mirrors = NexdriveParser.mirrors(app.get(next, referer = url, timeout = 30L).document)
         Log.d(tag, "HubCloud servers: ${mirrors.joinToString { it.first }}")
-        cloudMirrors("HubCloud", mirrors, sink)
+        cloudMirrors("HubCloud", "HubCloud ", mirrors, sink)
     }
 
-    private suspend fun cloudMirrors(host: String, mirrors: List<Pair<String, String>>, sink: NexdriveSink) {
+    /** [prefix] goes before the server in the link label. */
+    private suspend fun cloudMirrors(host: String, prefix: String, mirrors: List<Pair<String, String>>, sink: NexdriveSink) {
+        // StreamPlay marks HubCloud's FSL servers that sit on Cloudflare R2.
+        fun fsl(server: String, target: String) =
+            if (prefix.isNotEmpty() && "r2.cloudflarestorage.com" in target) "$prefix[$server (Cloudflare R2)]" else "$prefix[$server]"
         mirrors.amap { (server, target) ->
             safely(tag, "$host $server") {
                 when {
                     // The original file on a worker, with range support.
-                    server == NexdriveParser.FILE_SERVER -> sink.add("$host File", target, streamable = true, quality = null)
+                    server == NexdriveParser.FILE_SERVER -> sink.add("$prefix[Instant Download]", target, streamable = true, quality = null)
                     // Presigned R2 URLs with range support.
-                    server.startsWith("FSLv2", ignoreCase = true) -> sink.add("$host FSLv2", target, streamable = true, quality = null)
+                    server.startsWith("FSLv2", ignoreCase = true) -> sink.add(fsl("FSLv2", target), target, streamable = true, quality = null)
                     // V-Cloud's plain FSL mirror (pub-*.r2.dev) resolves but never connects (TCP timeout) from
                     // the networks tested; HubCloud's is a presigned r2.cloudflarestorage.com URL like FSLv2.
                     server.startsWith("FSL", ignoreCase = true) && !URI(target).host.orEmpty().endsWith(".r2.dev") ->
-                        sink.add("$host FSL", target, streamable = true, quality = null)
+                        sink.add(fsl("FSL Server", target), target, streamable = true, quality = null)
                     server.contains("10Gbps", ignoreCase = true) ->
-                        redirectedFile(target)?.let { sink.add("$host 10Gbps", it, streamable = false, quality = null) }
+                        redirectedFile(target)?.let { sink.add("${prefix}10Gbps [Download]", it, streamable = false, quality = null) }
                     server.contains("Pixel", ignoreCase = true) ->
-                        pixeldrain(target)?.let { sink.add("$host Pixeldrain", it, streamable = true, quality = null) }
+                        pixeldrain(target)?.let { sink.add("$prefix[Pixeldrain]", it, streamable = true, quality = null) }
                 }
             }
         }
@@ -115,7 +120,7 @@ class NexdriveResolver(private val tag: String) {
                     "pixeldrain" -> {
                         val target = vdriveGate.get("$base/__vega_bridge/link/$id?provider=pixeldrain", follow = false)
                             .also { it.okhttpResponse.close() }.headers["location"] ?: return@safely
-                        pixeldrain(target)?.let { sink.add("V-Drive Pixeldrain", it, streamable = true, quality = null) }
+                        pixeldrain(target)?.let { sink.add("V-Drive [Pixeldrain]", it, streamable = true, quality = null) }
                     }
                 }
             }
@@ -167,8 +172,8 @@ class NexdriveResolver(private val tag: String) {
         val best = VEGADROP_TRANSCODES.amap { (suffix, height) ->
             (height to "$stem=$suffix").takeIf { noFollow(it.second, timeout = 15L).code in 300..399 }
         }.filterNotNull().maxByOrNull { it.first }
-        best?.let { (height, url) -> sink.add("Vegadrop transcode, 1 audio", url, streamable = true, quality = height) }
-        sink.add("Vegadrop original", file, streamable = false, quality = null)
+        best?.let { (height, url) -> sink.add("V-Drive [Vegadrop transcode, 1 audio]", url, streamable = true, quality = height) }
+        sink.add("V-Drive [Vegadrop original]", file, streamable = false, quality = null)
     }
 
     private suspend fun pixeldrain(url: String): String? {

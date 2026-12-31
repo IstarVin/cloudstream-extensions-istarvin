@@ -43,6 +43,14 @@ class StreamApiParserTest {
         assertEquals("Bulgarian", answer.subtitles.first().label)
     }
 
+    @Test fun frameXLabelsLeaveOutAKnownHeight() {
+        val json = """{"sources": [
+            {"url": "https://x/a.m3u8", "quality": "4K", "server": "Polaris · Prism · English · 4K"},
+            {"url": "https://x/b.m3u8", "quality": "auto", "server": "Polaris · Prism · Hindi · 480p"},
+            {"url": "https://x/c.m3u8", "quality": "4K", "server": "Polaris · Edge 4K"}]}"""
+        assertEquals(listOf("Polaris · Prism · English", "Polaris · Prism · Hindi · 480p", "Polaris · Edge"), StreamApiParser.frameX(json).streams.map { it.label })
+    }
+
     @Test fun heights() {
         assertEquals(2160, StreamApiParser.height("4K", "https://x/master.m3u8"))
         assertEquals(720, StreamApiParser.height("HD 720P", "https://x/master.m3u8"))

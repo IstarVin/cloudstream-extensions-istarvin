@@ -3,8 +3,8 @@ package com.nropvox
 import java.util.Locale
 
 /**
- * The one way links are named in this repo, taken from StreamPlay: `Source [Server] [SUB|DUB or languages] TAGS [Size]`,
- * e.g. `Vegamovies [HubCloud FSLv2] [Hindi, English] WEB-DL X265 10BIT [2.3 GB]` or `Reanime [Kiwi] [DUB]`.
+ * The one way links are named in this repo, taken from StreamPlay: `Source Host [Server] [SUB|DUB or languages] TAGS [Size]`,
+ * e.g. `4KHDHub HubCloud [FSLv2] [Hindi, English] WEB-DL X265 10BIT [2.3 GB]` or `AnimeX [Kiwi] [DUB]`.
  * The player appends the resolution of a link's `quality` itself, so names leave it out.
  */
 object LinkName {
@@ -42,17 +42,18 @@ object LinkName {
     private val resolution = words("""(\d{3,4})p?""", RegexOption.IGNORE_CASE)
 
     /**
-     * [labels] are what tells the link apart (server, `SUB`, `Download`, …), each in its own brackets; blank ones and a
-     * player's `Auto` are left out. Languages, tags and, without [size], the size are read from the [release] texts (file
+     * [host] is the file host or player the link comes from, put behind the source as it is: `HubCloud [FSLv2]`, `VidHide`.
+     * [labels] are what else tells the link apart (server, `SUB`, `Download`, …), each in its own brackets; blank ones, a
+     * player's `Auto` and those [host] already has are left out. Languages, tags and, without [size], the size are read from the [release] texts (file
      * name, quality heading). Pass [height] only when the link's `quality` stays Unknown: it is shown as a tag then.
      */
-    fun of(source: String, vararg labels: String?, release: List<String?> = emptyList(), size: String? = null, height: Int? = null): String {
+    fun of(source: String, vararg labels: String?, host: String? = null, release: List<String?> = emptyList(), size: String? = null, height: Int? = null): String {
         val texts = release.filterNotNull()
         val shownSize = size?.trim()?.ifEmpty { null } ?: texts.firstNotNullOfOrNull(::size)
         val brackets = labels.mapNotNull { it?.trim()?.removeSurrounding("[", "]")?.trim() }
-            .filter { it.isNotEmpty() && !it.equals("auto", ignoreCase = true) } +
+            .filter { it.isNotEmpty() && !it.equals("auto", ignoreCase = true) && host?.contains("[$it]", ignoreCase = true) != true } +
             listOf(languages(texts).joinToString()).filter { it.isNotEmpty() }
-        return (listOf(source.trim()) + brackets.distinctBy { it.lowercase() }.map { "[$it]" } +
+        return (listOfNotNull(source.trim(), host?.trim()?.ifEmpty { null }) + brackets.distinctBy { it.lowercase() }.map { "[$it]" } +
             listOfNotNull(height?.takeIf { it > 0 }?.let { if (it >= 2160) "4K" else "${it}p" }) +
             tags(texts) + listOfNotNull(shownSize?.let { "[$it]" })).joinToString(" ")
     }

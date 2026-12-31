@@ -26,7 +26,7 @@ internal object StreamApiSource {
     suspend fun moverNerds(link: OmniLink, name: String, subtitleCallback: (SubtitleFile) -> Unit, callback: (ExtractorLink) -> Unit) {
         val headers = mapOf("Accept" to "application/json", "Referer" to StreamApiParser.MOVERNERDS_SITE)
         val json = get(StreamApiParser.moverNerdsUrl(link.type, link.id, link.season, link.episode), headers) ?: return
-        emit(StreamApiParser.moverNerds(json), name, StreamApiParser.MOVERNERDS_SITE, ConcurrentHashMap.newKeySet(), subtitleCallback, callback)
+        emit(StreamApiParser.moverNerds(json), name, StreamApiParser.MOVERNERDS_SITE, ConcurrentHashMap.newKeySet(), subtitleCallback, callback) { LinkName.of(name, it) }
     }
 
     suspend fun frameX(link: OmniLink, name: String, subtitleCallback: (SubtitleFile) -> Unit, callback: (ExtractorLink) -> Unit) {
@@ -38,7 +38,9 @@ internal object StreamApiSource {
         val failures = StreamApiParser.FRAMEX_BACKENDS.amap { backend ->
             try {
                 val json = slots.withPermit { get(StreamApiParser.frameXUrl(backend, link.type, link.id, link.season, link.episode), headers) }
-                if (json != null) emit(StreamApiParser.frameX(json), name, "${StreamApiParser.FRAMEX_SITE}/", seen, subtitleCallback, callback)
+                if (json != null) emit(StreamApiParser.frameX(json), name, "${StreamApiParser.FRAMEX_SITE}/", seen, subtitleCallback, callback) {
+                    LinkName.of(name, host = "• $it")
+                }
                 null
             } catch (e: CancellationException) {
                 throw e
@@ -61,10 +63,10 @@ internal object StreamApiSource {
 
     private suspend fun emit(
         answer: StreamApiParser.Answer, name: String, site: String, seen: MutableSet<String>,
-        subtitleCallback: (SubtitleFile) -> Unit, callback: (ExtractorLink) -> Unit,
+        subtitleCallback: (SubtitleFile) -> Unit, callback: (ExtractorLink) -> Unit, linkName: (label: String) -> String,
     ) {
         answer.streams.filter { seen.add(StreamApiParser.fileKey(it)) }.forEach { stream ->
-            callback(newExtractorLink(name, LinkName.of(name, stream.label), stream.url, if (stream.hls) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO) {
+            callback(newExtractorLink(name, linkName(stream.label), stream.url, if (stream.hls) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO) {
                 referer = stream.headers.entries.firstOrNull { it.key.equals("Referer", true) }?.value ?: site
                 quality = stream.height ?: Qualities.Unknown.value
                 headers = stream.headers.filterKeys { !it.equals("Referer", true) }

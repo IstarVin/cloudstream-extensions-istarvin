@@ -169,14 +169,14 @@ object MoviesModSource {
         val height = MoviesModParser.quality(file.name ?: source.heading).takeIf { it > 0 }
             ?: MoviesModParser.quality(source.heading).takeIf { it > 0 }
         suspend fun link(sourceName: String, server: String, url: String, quality: Int?) = emit(newExtractorLink(
-            sourceName, LinkName.of(name, server, release = listOf(source.heading, file.name), size = size,
+            sourceName, LinkName.of(name, server, host = "Driveseed", release = listOf(source.heading, file.name), size = size,
                 height = height.takeIf { quality == null }), url, ExtractorLinkType.VIDEO
         ) { this.quality = quality ?: Qualities.Unknown.value })
 
         val cloud = file.cloud?.takeIf { hostReachable(it) }
         cloud?.let { link(name, "Cloud", it, height) }
         val worker = file.direct?.let { direct(it) }
-        worker?.let { link(name, "Direct", it, height) }
+        worker?.let { link(name, "CF", it, height) }
         // Two redirectors lead to Google's copy, whose URLs die within a minute: the link is a loopback URL that asks
         // them again on every request (see [MoviesModLocalServer]). Asking once here only tells whether the file is there.
         val live = listOfNotNull(file.instant, file.instantV2).filter { redirector ->
@@ -185,7 +185,7 @@ object MoviesModSource {
         val instant = live.takeIf { it.isNotEmpty() }?.let { MoviesModLocalServer.publish(it) }
         // Next to a seekable link Instant ranks as Unknown so the seekable one is picked; alone it keeps its height so
         // the best quality plays.
-        instant?.let { link("$name Instant", "Instant Download", it, if (cloud == null && worker == null) height else null) }
+        instant?.let { link("$name Instant", "Instant(Download)", it, if (cloud == null && worker == null) height else null) }
 
         val any = cloud != null || worker != null || instant != null
         if (!any) Log.w(TAG, "No playable mirror on ${filePage.url} (${file.name}): cloud=${file.cloud != null} direct=${file.direct != null} instant=${file.instant != null}/${file.instantV2 != null}")

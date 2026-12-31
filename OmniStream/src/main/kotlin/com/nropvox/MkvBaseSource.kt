@@ -120,7 +120,7 @@ internal object MkvBaseSource {
             if (!emitted.add(url)) return
             val source = if (streamable) name else "$name Download"
             val height = FourKHDHubParser.quality(release).takeIf { it > 0 }
-            val label = LinkName.of(name, host, "Download".takeUnless { streamable }, release = listOf(release),
+            val label = LinkName.of(name, "Download".takeUnless { streamable }, host = host, release = listOf(release),
                 height = height.takeUnless { streamable })
             callback(newExtractorLink(source, label, url, ExtractorLinkType.VIDEO) {
                 quality = height?.takeIf { streamable } ?: Qualities.Unknown.value
