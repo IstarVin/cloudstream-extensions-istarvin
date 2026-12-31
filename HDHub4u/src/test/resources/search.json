@@ -1,0 +1,177 @@
+{
+ "facet_counts": [],
+ "found": 14896,
+ "hits": [
+  {
+   "document": {
+    "category": [
+     "Test"
+    ],
+    "director": [
+     "ARTX76537"
+    ],
+    "id": "artx76537-fc92f31a",
+    "imdb_id": "ttfc92f31a",
+    "permalink": "/artx76537-fc92f31a/",
+    "post_date": "December 28, 2026",
+    "post_thumbnail": "https://example.com/artx76537-fc92f31a.png",
+    "post_title": "ARTX76537CLEANEDfc92f31a",
+    "post_type": "post",
+    "sort_by_date": 1999999999,
+    "stars": [
+     "2026"
+    ]
+   }
+  },
+  {
+   "document": {
+    "category": [
+     "Action"
+    ],
+    "director": [
+     "ARTX76351"
+    ],
+    "id": "artx76351-a0dcb267",
+    "imdb_id": "tt76351a0dcb267",
+    "permalink": "/artx76351-a0dcb267/",
+    "post_date": "December 28, 2026",
+    "post_thumbnail": "https://example.com/artx76351.png",
+    "post_title": "ARTX76351CLEANEDa0dcb267",
+    "post_type": "post",
+    "sort_by_date": 1999999999,
+    "stars": [
+     "2026"
+    ]
+   }
+  },
+  {
+   "document": {
+    "category": [
+     "Action",
+     "Drama",
+     "Comedy",
+     "Thriller",
+     "Horror",
+     "Romance",
+     "Sci-Fi",
+     "Animation",
+     "Crime",
+     "Adventure"
+    ],
+    "director": [
+     "HDHub4u"
+    ],
+    "id": "artx85814post-f0906b4d",
+    "imdb_id": "tt85814f0906b4d",
+    "permalink": "/artx85814post-f0906b4d/",
+    "post_date": "December 28, 2026",
+    "post_thumbnail": "x\" onerror=\"alert(1)",
+    "post_title": "movie",
+    "post_type": "post",
+    "sort_by_date": 1999999999,
+    "stars": [
+     "2026"
+    ]
+   }
+  },
+  {
+   "document": {
+    "category": [
+     "Action",
+     "Drama",
+     "Comedy",
+     "Thriller",
+     "Horror",
+     "Romance",
+     "Sci-Fi",
+     "Animation",
+     "Crime",
+     "Adventure"
+    ],
+    "director": [
+     "HDHub4u"
+    ],
+    "id": "artx83684-c5a71b53",
+    "imdb_id": "tt83684c5a71b53",
+    "permalink": "/artx83684-c5a71b53/",
+    "post_date": "December 28, 2026",
+    "post_thumbnail": "x\" onerror=\"alert(1)",
+    "post_title": "movie",
+    "post_type": "post",
+    "sort_by_date": 1999999999,
+    "stars": [
+     "2026"
+    ]
+   }
+  },
+  {
+   "document": {
+    "category": [
+     "300MB Movies",
+     "Action",
+     "Dual Audio",
+     "HD Movies",
+     "Hindi Dubbed",
+     "HollyWood",
+     "Thriller"
+    ],
+    "director": [
+     "James Nunn"
+    ],
+    "id": "202856",
+    "imdb_id": "tt37971717",
+    "permalink": "https://new19.hdhub4u.cl/one-last-shot-2026-hindi-webrip-full-movie/",
+    "post_date": "December 31, 2026",
+    "post_thumbnail": "https://image.tmdb.org/t/p/w500/wL1RU5mdM3P0wwXLPdVAqwhdJpm.jpg",
+    "post_title": "One Last Shot (2026) WEB-DL [Hindi (DD5.1) & English] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie",
+    "post_type": "post",
+    "sort_by_date": 1798679489,
+    "stars": [
+     "Scott Adkins",
+     "Steven Cree",
+     "Hannah Ware"
+    ]
+   }
+  },
+  {
+   "document": {
+    "category": [
+     "300MB Movies",
+     "Drama",
+     "Dual Audio",
+     "HD Movies",
+     "Hindi Dubbed",
+     "Netflix",
+     "Romance",
+     "South Hindi Movies"
+    ],
+    "director": [
+     "Muralikanth Devasoth"
+    ],
+    "id": "202842",
+    "imdb_id": "tt43731538",
+    "permalink": "https://new19.hdhub4u.cl/alias-rukmini-2026-hindi-webrip-full-movie/",
+    "post_date": "December 31, 2026",
+    "post_thumbnail": "https://image.tmdb.org/t/p/w500/eFTRw95lgDGbf5nUvcCUamXhkRI.jpg",
+    "post_title": "Alias Rukmini (2026) DS4K WEB-DL [Hindi (DD5.1) & Telugu] 4K 1080p 720p & 480p Dual Audio [x264/10Bit-HEVC] | Full Movie",
+    "post_type": "post",
+    "sort_by_date": 1798675391,
+    "stars": [
+     "Nithiin",
+     "Aafiya Sayed",
+     "Sai Kumar"
+    ]
+   }
+  }
+ ],
+ "out_of": 14896,
+ "page": 1,
+ "request_params": {
+  "collection_name": "post",
+  "first_q": "",
+  "per_page": 100,
+  "q": "*"
+ },
+ "search_cutoff": false,
+ "search_time_ms": 5
+}

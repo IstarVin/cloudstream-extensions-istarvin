@@ -40,7 +40,7 @@ import java.util.Locale
 /**
  * OmniStream: a TMDB catalog (movies, shows, anime, Asian drama) whose links come from every TMDB-keyed source in
  * this repo at once (Dulo, Movy, 7Movies, TonkaCine, Cno.to, BikiniFlix, MoverNerds, FrameX, Flicx, plus KatDrama for Asian titles), the sites it finds the
- * title on by search ([OmniStreamSites]: Vegamovies, MoviesMod, 4KHDHub, UHDMovies, MoviesDrive, MkvBase, plus KissKH and GoPlay for Asian
+ * title on by search ([OmniStreamSites]: Vegamovies, MoviesMod, 4KHDHub, UHDMovies, HDHub4u, MoviesDrive, MkvBase, plus KissKH and GoPlay for Asian
  * titles), and for anime also the AniList-keyed AnimoTv, Ani.pm, Reanime, AnimeX, KotoPlay and Flicx after a TMDB → AniList lookup. Their
  * resolvers are compiled in from `shared/`, and [OmniLinkRace] runs them in parallel against a deadline. Titles with
  * an IMDb id also get OpenSubtitles' subtitles from its Stremio addon ([OmniStremio]).
@@ -277,6 +277,7 @@ class OmniStream : MainAPI() {
             "MoviesMod" to { _, links -> find()?.let { link -> OmniStreamSites.moviesMod(link, "MoviesMod", links) } },
             "4KHDHub" to { _, links -> find()?.let { link -> OmniStreamSites.fourKHDHub(link, "4KHDHub", links) } },
             "UHDMovies" to { _, links -> find()?.let { link -> OmniStreamSites.uhdMovies(link, "UHDMovies", links) } },
+            "HDHub4u" to { subs, links -> find()?.let { link -> OmniStreamSites.hdHub4u(link, "HDHub4u", subs, links) } },
             "MoviesDrive" to { _, links -> find()?.let { link -> OmniStreamSites.moviesDrive(link, "MoviesDrive", links) } },
             "MkvBase" to { _, links -> find()?.let { link -> OmniStreamSites.mkvBase(link, "MkvBase", links) } },
             "NetMirror" to { subs, links -> find()?.let { link -> OmniStreamSites.netMirror(link, subs, links) } },

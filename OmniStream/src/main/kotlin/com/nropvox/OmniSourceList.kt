@@ -8,7 +8,7 @@ internal object OmniSourceList {
     data class Group(val title: String, val sources: List<String>)
 
     val groups = listOf(
-        Group("Movies and shows", listOf("Dulo", "Movy", "ArrowTV", "7Movies", "TonkaCine", "Cno.to", "BikiniFlix", "MoverNerds", "FrameX", "Flicx", "Vegamovies", "MoviesMod", "4KHDHub", "UHDMovies", "MoviesDrive", "MkvBase", "NetMirror")),
+        Group("Movies and shows", listOf("Dulo", "Movy", "ArrowTV", "7Movies", "TonkaCine", "Cno.to", "BikiniFlix", "MoverNerds", "FrameX", "Flicx", "Vegamovies", "MoviesMod", "4KHDHub", "UHDMovies", "HDHub4u", "MoviesDrive", "MkvBase", "NetMirror")),
         Group("Asian dramas", listOf("KatDrama", "KissKH", "GoPlay", "OnlyKDrama", "MkvDrama")),
         Group("Anime", listOf("AnimoTv", "Ani.pm", "Reanime", "AnimeX", "KotoPlay")),
         Group("Subtitles", listOf("OpenSubtitles")),
@@ -42,6 +42,7 @@ internal object OmniSourceList {
             {"file": "${OmniSettings.PREF_FILE}", "key": "source_moviesmod", "type": "boolean", "label": "MoviesMod", "help": "Movies and shows source.", "default": true},
             {"file": "${OmniSettings.PREF_FILE}", "key": "source_4khdhub", "type": "boolean", "label": "4KHDHub", "help": "Movies and shows source.", "default": true},
             {"file": "${OmniSettings.PREF_FILE}", "key": "source_uhdmovies", "type": "boolean", "label": "UHDMovies", "help": "Movies and shows source.", "default": true},
+            {"file": "${OmniSettings.PREF_FILE}", "key": "source_hdhub4u", "type": "boolean", "label": "HDHub4u", "help": "Movies and shows source.", "default": true},
             {"file": "${OmniSettings.PREF_FILE}", "key": "source_moviesdrive", "type": "boolean", "label": "MoviesDrive", "help": "Movies and shows source.", "default": true},
             {"file": "${OmniSettings.PREF_FILE}", "key": "source_mkvbase", "type": "boolean", "label": "MkvBase", "help": "Movies and shows source.", "default": true},
             {"file": "${OmniSettings.PREF_FILE}", "key": "source_netmirror", "type": "boolean", "label": "NetMirror", "help": "Movies and shows source.", "default": true},

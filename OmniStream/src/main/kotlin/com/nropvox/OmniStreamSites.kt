@@ -70,7 +70,9 @@ internal object OmniStreamSites {
             OmniStreamParser.domain(json, "4khdhub")?.let { FourKHDHubSource.site = it }
             OmniStreamParser.domain(json, "uhdmovies")?.let { UhdMoviesSource.site = it }
             OmniStreamParser.domain(json, "moviesdrive")?.let { MoviesDriveSource.site = it }
-            Log.i(TAG, "Domains: ${VegamoviesSource.site}, ${MoviesModSource.site}, ${FourKHDHubSource.site}, ${UhdMoviesSource.site}, ${MoviesDriveSource.site}")
+            OmniStreamParser.domain(json, "hdhub4u")?.let { Hd4uSource.site = it }
+            Log.i(TAG, "Domains: ${VegamoviesSource.site}, ${MoviesModSource.site}, ${FourKHDHubSource.site}, ${UhdMoviesSource.site}, " +
+                "${MoviesDriveSource.site}, ${Hd4uSource.site}")
         }
     }
 
@@ -110,6 +112,7 @@ internal object OmniStreamSites {
                 single?.let { "Vegamovies" to { vegamoviesPages(it) } },
                 single?.let { "MoviesDrive" to { moviesDriveArchives(it) } },
                 single?.let { "MoviesMod" to { moviesModSources(it) } },
+                single?.let { "HDHub4u" to { hdHub4uPosts(it) } },
                 // The index is the slow part and is shared by every title.
                 "UHDMovies" to { if (single != null) uhdMoviesFiles(single) else UhdMoviesSource.index() },
                 single?.takeIf { asian }?.let { "KissKH" to { kissKHEpisodes(it) } },
@@ -318,6 +321,35 @@ internal object OmniStreamSites {
                     else archives.filter { (it.season ?: VegamoviesParser.part(raw)?.first ?: 1) == link.season }
                 }
             }.filterNotNull().flatten().distinctBy { it.url }.ifEmpty { null }
+        }
+
+    suspend fun hdHub4u(link: OmniLink, name: String, subtitleCallback: (SubtitleFile) -> Unit, callback: (ExtractorLink) -> Unit) {
+        val posts = hdHub4uPosts(link) ?: return
+        // Two posts of one season share its player page, which is resolved once.
+        val seen = HashSet<String>()
+        posts.map { post ->
+            val files = if (link.series) post.episodes[link.episode].orEmpty() else post.files
+            post.raw to files.filter { seen.add(it.url) }
+        }.filter { it.second.isNotEmpty() }.amap { (title, files) ->
+            safely(TAG, "HDHub4u links") { Hd4uSource.loadLinks(Hd4uLinks(title, files), name, subtitleCallback, callback) }
+        }
+    }
+
+    /**
+     * A movie's or a season's posts. The search index knows the IMDb id of most; posts without one are matched by
+     * name and year.
+     */
+    private suspend fun hdHub4uPosts(link: OmniLink) =
+        cached(link.key("hdhub4u")) {
+            domains()
+            val byId = link.imdbId?.let { Hd4uSource.search(null, imdbId = it).first }.orEmpty()
+            val cards = byId.ifEmpty { Hd4uSource.search(link.title).first }
+            val hits = cards.map { SiteHit(it.path, it.name, it.year, it.imdbId, it.series, it.raw) }
+            val paths = OmniStreamParser.matches(hits, link.names, link.years, link.imdbId, link.series, link.season)
+            paths.take(MAX_PAGES).amap { path -> safely(TAG, "HDHub4u post") { Hd4uSource.post(path) } }.filterNotNull()
+                .filter { post -> link.imdbId == null || post.imdbId == null || post.imdbId.equals(link.imdbId, true) }
+                .filter { post -> !link.series || (post.season ?: 1) == link.season }
+                .ifEmpty { null }
         }
 
     suspend fun mkvBase(link: OmniLink, name: String, callback: (ExtractorLink) -> Unit) {
