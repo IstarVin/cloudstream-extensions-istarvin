@@ -1,4 +1,4 @@
-version = 4
+version = 5
 
 cloudstream {
     authors = listOf("NropVox")
@@ -21,3 +21,6 @@ dependencies {
 
 // The link name format every plugin shares.
 android.sourceSets.getByName("main").kotlin.directories.add("../shared/linkname")
+
+// The TMDB title details are shared with 4KHDHub.
+android.sourceSets.getByName("main").kotlin.directories.add("../shared/tmdbdetails")

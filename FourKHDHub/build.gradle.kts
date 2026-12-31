@@ -1,4 +1,4 @@
-version = 13
+version = 14
 
 cloudstream {
     authors = listOf("NropVox")
@@ -17,3 +17,6 @@ android.sourceSets.getByName("main").kotlin.directories.add("../shared/fourkhdhu
 
 // The link name format every plugin shares.
 android.sourceSets.getByName("main").kotlin.directories.add("../shared/linkname")
+
+// The TMDB title details are shared with UHDMovies.
+android.sourceSets.getByName("main").kotlin.directories.add("../shared/tmdbdetails")

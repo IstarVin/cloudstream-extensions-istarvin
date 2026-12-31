@@ -13,9 +13,11 @@ data class TmdbHit(
     val name: String? = null,
     @JsonProperty("original_title") val originalTitle: String? = null,
     @JsonProperty("original_name") val originalName: String? = null,
+    @JsonProperty("release_date") val releaseDate: String? = null,
+    @JsonProperty("first_air_date") val firstAirDate: String? = null,
 )
 
-/** `movie/<id>` or `tv/<id>` with credits, external ids, images and certifications appended. */
+/** `movie/<id>`, `tv/<id>` or `collection/<id>` with credits, external ids, images and certifications appended. */
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class TmdbDetails(
     val id: Int? = null,
@@ -25,6 +27,8 @@ data class TmdbDetails(
     @JsonProperty("vote_average") val voteAverage: Double? = null,
     val genres: List<TmdbGenre>? = null,
     val runtime: Int? = null,
+    /** Movies only. */
+    @JsonProperty("release_date") val releaseDate: String? = null,
     @JsonProperty("episode_run_time") val episodeRunTime: List<Int>? = null,
     val status: String? = null,
     @JsonProperty("imdb_id") val imdbId: String? = null,
@@ -38,6 +42,8 @@ data class TmdbDetails(
     @JsonProperty("release_dates") val releaseDates: TmdbReleases? = null,
     /** Series only. */
     @JsonProperty("content_ratings") val contentRatings: TmdbRatings? = null,
+    /** Only when asked for. */
+    val recommendations: TmdbSearch? = null,
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)

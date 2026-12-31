@@ -1,22 +1,19 @@
 package com.nropvox
 
+import com.nropvox.TmdbDetailsSource.addTmdb
 import com.lagradost.cloudstream3.Actor
 import com.lagradost.cloudstream3.ActorData
 import com.lagradost.cloudstream3.ErrorLoadingException
 import com.lagradost.cloudstream3.HomePageResponse
 import com.lagradost.cloudstream3.LoadResponse
-import com.lagradost.cloudstream3.LoadResponse.Companion.addImdbId
 import com.lagradost.cloudstream3.LoadResponse.Companion.addTMDbId
 import com.lagradost.cloudstream3.LoadResponse.Companion.addTrailer
 import com.lagradost.cloudstream3.MainAPI
 import com.lagradost.cloudstream3.MainPageRequest
-import com.lagradost.cloudstream3.Score
 import com.lagradost.cloudstream3.SearchResponse
 import com.lagradost.cloudstream3.SearchResponseList
-import com.lagradost.cloudstream3.ShowStatus
 import com.lagradost.cloudstream3.SubtitleFile
 import com.lagradost.cloudstream3.TvType
-import com.lagradost.cloudstream3.addDate
 import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.mainPageOf
 import com.lagradost.cloudstream3.newEpisode
@@ -68,7 +65,7 @@ class FourKHDHub : MainAPI() {
         if (System.currentTimeMillis() - domainRead < DOMAIN_TTL_MS) return
         domainRead = System.currentTimeMillis()
         val found = safely(name, "domains") { app.get(DOMAINS, timeout = 6L).takeIf { it.isSuccessful }?.text }
-            ?.let { FourKHDHubTmdbParser.domain(it, "4khdhub") } ?: return
+            ?.let { FourKHDHubDomains.domain(it, "4khdhub") } ?: return
         // A mainUrl the user changed (a cloned site) stays.
         if (mainUrl == FourKHDHubSource.site) mainUrl = found
         FourKHDHubSource.site = found
@@ -117,8 +114,8 @@ class FourKHDHub : MainAPI() {
         val type = if (series) "tv" else "movie"
         // Movie pages name their TMDB id in the player script; series pages are searched by title and year.
         val tmdbId = (if (series) null else FourKHDHubParser.tmdbId(response.text))
-            ?: FourKHDHubTmdb.find(type, title, year)
-        val tmdb = tmdbId?.let { FourKHDHubTmdb.details(type, it) }
+            ?: TmdbDetailsSource.find(type, title, year)
+        val tmdb = tmdbId?.let { TmdbDetailsSource.details(type, it) }
 
         val load: LoadResponse = if (series) {
             // Each season has one block per quality; an episode plays from every block that lists it.
@@ -126,59 +123,37 @@ class FourKHDHub : MainAPI() {
                 .groupBy { it.season to it.episode }
                 .toSortedMap(compareBy({ it.first }, { it.second }))
             if (releases.isEmpty()) throw ErrorLoadingException("No episodes listed on $url")
-            val seasons = tmdb?.id?.let { id -> FourKHDHubTmdb.seasons(id, releases.keys.map { it.first }.distinct()) }.orEmpty()
+            val seasons = tmdb?.id?.let { id -> TmdbDetailsSource.seasons(id, releases.keys.map { it.first }.distinct()) }.orEmpty()
             val episodes = releases.map { (key, files) ->
                 val info = seasons[key.first]?.firstOrNull { it.number == key.second }
                 newEpisode(FkLink(files.map { it.file }).toJson()) {
                     season = key.first
                     episode = key.second
-                    name = info?.name?.takeIf { it.isNotBlank() } ?: "Episode ${key.second}"
-                    posterUrl = FourKHDHubTmdb.image(info?.stillPath, "w300")
-                    description = info?.overview?.takeIf { it.isNotBlank() }
-                    runTime = info?.runtime
-                    score = info?.voteAverage?.takeIf { it > 0 }?.let { Score.from10(it) }
-                    addDate(info?.airDate)
+                    name = "Episode ${key.second}"
+                    addTmdb(info)
                 }
             }
             val seriesType = if (FourKHDHubParser.isAnime(doc)) TvType.Anime else TvType.TvSeries
-            newTvSeriesLoadResponse(title, page, seriesType, episodes) {
-                duration = tmdb?.episodeRunTime?.firstOrNull()
-                showStatus = when (tmdb?.status) {
-                    "Returning Series", "In Production" -> ShowStatus.Ongoing
-                    "Ended", "Canceled" -> ShowStatus.Completed
-                    else -> null
-                }
-            }
+            newTvSeriesLoadResponse(title, page, seriesType, episodes)
         } else {
             val files = FourKHDHubParser.movieFiles(doc)
             if (files.isEmpty()) throw ErrorLoadingException("No download links on $url")
-            newMovieLoadResponse(title, page, TvType.Movie, FkLink(files).toJson()) {
-                duration = tmdb?.runtime?.takeIf { it > 0 }
-            }
+            newMovieLoadResponse(title, page, TvType.Movie, FkLink(files).toJson())
         }
 
         val pageActors = FourKHDHubParser.actors(FourKHDHubParser.metadata(doc)["Stars"])
             .map { (actor, role) -> ActorData(Actor(actor), roleString = role) }
-        val tmdbActors = (tmdb?.aggregateCredits ?: tmdb?.credits)?.cast.orEmpty().take(30).mapNotNull { cast ->
-            ActorData(
-                Actor(cast.name ?: return@mapNotNull null, FourKHDHubTmdb.image(cast.profilePath, "w185")),
-                roleString = cast.character ?: cast.roles?.firstOrNull()?.character,
-            )
-        }
         return load.apply {
-            posterUrl = FourKHDHubTmdb.image(tmdb?.posterPath, "w500") ?: FourKHDHubParser.poster(doc)
-            backgroundPosterUrl = FourKHDHubTmdb.image(tmdb?.backdropPath, "original")
-            logoUrl = tmdb?.let { FourKHDHubTmdb.image(FourKHDHubTmdbParser.logoPath(it), "w500") }
-            plot = tmdb?.overview?.takeIf { it.isNotBlank() } ?: FourKHDHubParser.plot(doc)
+            posterUrl = FourKHDHubParser.poster(doc)
+            plot = FourKHDHubParser.plot(doc)
             this.year = year
-            tags = tmdb?.genres?.mapNotNull { it.name }?.takeIf { it.isNotEmpty() } ?: FourKHDHubParser.genres(doc)
-            score = tmdb?.voteAverage?.takeIf { it > 0 }?.let { Score.from10(it) }
-            contentRating = tmdb?.let { FourKHDHubTmdbParser.certification(it) }
-            actors = tmdbActors.ifEmpty { pageActors }
+            tags = FourKHDHubParser.genres(doc)
+            actors = pageActors
             // The "You May Also Like" grid is the only one on a title page.
             recommendations = FourKHDHubParser.cards(doc, mainUrl).filter { it.url != page }.map { it.toSearchResponse() }
+            addTmdb(tmdb)
+            // A movie's own id stands even when TMDB didn't answer.
             addTMDbId(tmdbId?.toString())
-            addImdbId(tmdb?.imdbId ?: tmdb?.externalIds?.imdbId)
             addTrailer(FourKHDHubParser.trailer(doc))
         }
     }

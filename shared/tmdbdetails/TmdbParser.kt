@@ -2,11 +2,10 @@ package com.nropvox
 
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 
-/** Pure reading of TMDB answers and of the domain list, so the JVM tests can reach them. */
-object FourKHDHubTmdbParser {
+/** Pure reading of TMDB answers, so the JVM tests can reach them. */
+object TmdbParser {
     private val mapper = jacksonObjectMapper()
     private val notWord = Regex("""[^\p{L}\p{N}]+""")
-    private val origin = Regex("""https://[a-z0-9-]+(\.[a-z0-9-]+)+""")
 
     private fun key(title: String) = title.lowercase().replace("&", "and").replace(notWord, "")
 
@@ -47,8 +46,4 @@ object FourKHDHubTmdbParser {
         val series = details.contentRatings?.results.orEmpty().filter { it.country == country }.mapNotNull { it.rating }
         (movie + series).firstOrNull { it.isNotBlank() }
     }
-
-    /** The origin the domain list gives [site], or null when it has no usable one. */
-    fun domain(json: String, site: String): String? = runCatching { mapper.readTree(json) }.getOrNull()
-        ?.get(site)?.asText()?.trim()?.trimEnd('/')?.lowercase()?.takeIf { origin.matches(it) }
 }

@@ -1,6 +1,12 @@
 package com.nropvox
 
+import com.lagradost.api.Log
 import com.lagradost.cloudstream3.ErrorLoadingException
+import com.lagradost.cloudstream3.amap
+import com.lagradost.cloudstream3.addDate
+import com.lagradost.cloudstream3.Score
+import com.lagradost.cloudstream3.LoadResponse.Companion.addTrailer
+import com.lagradost.cloudstream3.Episode
 import com.lagradost.cloudstream3.HomePageList
 import com.lagradost.cloudstream3.HomePageResponse
 import com.lagradost.cloudstream3.LoadResponse
@@ -21,6 +27,9 @@ import com.lagradost.cloudstream3.newTvSeriesSearchResponse
 import com.lagradost.cloudstream3.utils.AppUtils.toJson
 import com.lagradost.cloudstream3.utils.AppUtils.tryParseJson
 import com.lagradost.cloudstream3.utils.ExtractorLink
+import com.nropvox.TmdbDetailsSource.addTmdb
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * UHDMovies is a WordPress link blog: each post lists many encodes of a movie or show behind a SafeLink ad gate to
@@ -70,47 +79,99 @@ class UHDMovies : MainAPI() {
     override suspend fun search(query: String, page: Int): SearchResponseList {
         if (query.isBlank()) return newSearchResponseList(emptyList(), hasNext = false)
         val found = UhdMoviesParser.search(UhdMoviesSource.index(), query)
-        val items = found.drop((page - 1) * PAGE_SIZE).take(PAGE_SIZE).map { entry ->
-            val title = if (entry.collection) "${entry.title} Collection" else entry.title
-            result(title, entry.url, entry.poster, entry.year, entry.series || entry.collection)
-        }
+        val items = found.drop((page - 1) * PAGE_SIZE).take(PAGE_SIZE).map { it.toSearchResponse() }
         return newSearchResponseList(items, hasNext = page * PAGE_SIZE < found.size)
     }
 
+    private fun UhdEntry.toSearchResponse(): SearchResponse =
+        result(if (collection) "$title Collection" else title, url, poster, year, series || collection)
+
     override suspend fun load(url: String): LoadResponse {
         val pageUrl = UhdMoviesParser.onSite(url, mainUrl)
-        val post = UhdMoviesSource.post(pageUrl) ?: throw ErrorLoadingException("No post on $pageUrl")
+        val doc = UhdMoviesSource.page(pageUrl)
+        val post = UhdMoviesParser.post(doc) ?: throw ErrorLoadingException("No post on $pageUrl")
         if (post.releases.isEmpty()) throw ErrorLoadingException("No playable files listed on $pageUrl (season packs only?)")
 
         val films = if (post.collection) UhdMoviesParser.films(post.releases) else emptyList()
+        // A collection's films are listed like episodes, one entry each.
+        val collection = films.size > 1
+        val type = if (post.series) "tv" else if (collection) "collection" else "movie"
+        val tmdb = findTmdb(type, post.title, post.year)
+            ?.let { TmdbDetailsSource.details(type, it, "recommendations".takeUnless { collection }) }
+
         val response: LoadResponse = when {
             post.series -> {
-                val episodes = post.releases.groupBy { (it.season ?: 1) to (it.episode ?: 1) }
+                val releases = post.releases.groupBy { (it.season ?: 1) to (it.episode ?: 1) }
                     .toSortedMap(compareBy<Pair<Int, Int>> { it.first }.thenBy { it.second })
-                    .map { (number, releases) ->
-                        newEpisode(UhdLink(releases.map { it.file }).toJson()) {
-                            season = number.first
-                            episode = number.second
-                            name = "Episode ${number.second}"
-                        }
+                val seasons = tmdb?.id?.let { id -> TmdbDetailsSource.seasons(id, releases.keys.map { it.first }.distinct()) }.orEmpty()
+                val episodes = releases.map { (number, files) ->
+                    newEpisode(UhdLink(files.map { it.file }).toJson()) {
+                        season = number.first
+                        episode = number.second
+                        name = "Episode ${number.second}"
+                        addTmdb(seasons[number.first]?.firstOrNull { it.number == number.second })
                     }
+                }
                 newTvSeriesLoadResponse(post.title, pageUrl, if (post.anime) TvType.Anime else TvType.TvSeries, episodes)
             }
-            // A collection's films are listed like episodes, one entry each.
-            films.size > 1 -> newTvSeriesLoadResponse(post.title, pageUrl, TvType.TvSeries, films.mapIndexed { i, (film, year, files) ->
-                newEpisode(UhdLink(files).toJson()) {
-                    season = 1
-                    episode = i + 1
-                    name = listOfNotNull(film, year?.let { "($it)" }).joinToString(" ")
-                }
-            })
+            collection -> newTvSeriesLoadResponse(post.title, pageUrl, TvType.TvSeries, filmEpisodes(films))
             else -> newMovieLoadResponse(post.title, pageUrl, TvType.Movie, UhdLink(post.releases.map { it.file }).toJson())
         }
+        val related = related(tmdb, post.series, pageUrl)
         return response.apply {
             posterUrl = post.poster
             plot = post.plot
             year = post.year
+            recommendations = related
+            addTmdb(tmdb, ids = !collection)
+            addTrailer(UHDMoviesDetails.trailer(doc))
         }
+    }
+
+    private suspend fun findTmdb(type: String, title: String, year: Int?): Int? {
+        for (name in UHDMoviesDetails.names(title)) {
+            // A collection has no year. A show's post can be dated by a later season, so it is also asked for without.
+            val id = if (type == "collection") TmdbDetailsSource.find(type, name, null)
+            else TmdbDetailsSource.find(type, name, year)
+                ?: if (type == "tv" && year != null) TmdbDetailsSource.find(type, name, null) else null
+            if (id != null) return id
+        }
+        return null
+    }
+
+    /** Each film of a collection with its own TMDB backdrop, plot and date. */
+    private suspend fun filmEpisodes(films: List<Triple<String, Int?, List<UhdFile>>>): List<Episode> =
+        films.withIndex().toList().amap { (index, entry) ->
+            val (film, year, files) = entry
+            val info = TmdbDetailsSource.find("movie", film, year)?.let { TmdbDetailsSource.details("movie", it) }
+            newEpisode(UhdLink(files).toJson()) {
+                season = 1
+                episode = index + 1
+                name = listOfNotNull(film, year?.let { "($it)" }).joinToString(" ")
+                posterUrl = TmdbDetailsSource.image(info?.backdropPath, "w300")
+                description = info?.overview?.takeIf { it.isNotBlank() }
+                runTime = info?.runtime?.takeIf { it > 0 }
+                score = info?.voteAverage?.takeIf { it > 0 }?.let { Score.from10(it) }
+                addDate(info?.releaseDate)
+            }
+        }
+
+    /** The posts have no related list of their own: TMDB's recommendations that the site also has. */
+    private suspend fun related(tmdb: TmdbDetails?, series: Boolean, pageUrl: String): List<SearchResponse> {
+        val hits = tmdb?.recommendations?.results.orEmpty()
+        if (hits.isEmpty()) return emptyList()
+        // The sitemaps are a slow first read; the page doesn't wait long for them.
+        val entries = try {
+            withTimeoutOrNull(INDEX_WAIT_MS) { UhdMoviesSource.index() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(name, "recommendations: ${e.message}")
+            null
+        } ?: return emptyList()
+        return UHDMoviesDetails.onSite(hits, series, entries)
+            .filter { UhdMoviesParser.onSite(it.url, mainUrl) != pageUrl }
+            .map { it.toSearchResponse() }
     }
 
     override suspend fun loadLinks(
@@ -122,5 +183,6 @@ class UHDMovies : MainAPI() {
 
     private companion object {
         const val PAGE_SIZE = 20
+        const val INDEX_WAIT_MS = 8_000L
     }
 }
