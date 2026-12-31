@@ -76,7 +76,7 @@ class NexdriveResolver(private val tag: String) {
     private suspend fun cloudMirrors(host: String, prefix: String, mirrors: List<Pair<String, String>>, sink: NexdriveSink) {
         // StreamPlay marks HubCloud's FSL servers that sit on Cloudflare R2.
         fun fsl(server: String, target: String) =
-            if (prefix.isNotEmpty() && "r2.cloudflarestorage.com" in target) "$prefix[$server (Cloudflare R2)]" else "$prefix[$server]"
+            if (prefix.isNotEmpty() && "r2.cloudflarestorage.com" in target) "$prefix[$server${LinkName.R2_NOTE}]" else "$prefix[$server]"
         mirrors.amap { (server, target) ->
             safely(tag, "$host $server") {
                 when {

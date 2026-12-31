@@ -45,7 +45,7 @@ object FlicxSource {
             val master = app.get(url, headers = headers, timeout = if (server.steady == true) 40L else 15L)
             if (!master.isSuccessful || !FlicxParser.isPlaylist(master.text)) return@guarded false
             val name = LinkName.of(label, FlicxParser.serverLabel(server, index))
-            callback(newExtractorLink(label, name, url, ExtractorLinkType.M3U8) {
+            callback(newExtractorLink(name, name, url, ExtractorLinkType.M3U8) {
                 referer = "${FlicxParser.SITE}/"
                 quality = FlicxParser.topQuality(master.text) ?: Qualities.Unknown.value
                 headers = FlicxSource.headers

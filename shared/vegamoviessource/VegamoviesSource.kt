@@ -73,7 +73,7 @@ object VegamoviesSource {
         suspend fun add(page: VgPage, host: String, url: String, streamable: Boolean, quality: Int? = null) {
             if (!emitted.add(url)) return
             val height = quality ?: VegamoviesParser.quality("${page.heading} ${page.label}").takeIf { it > 0 }
-            val source = if (streamable) name else "$name Download"
+            val source = LinkName.source(name, "Download".takeUnless { streamable }, host = host)
             val label = LinkName.of(name, "Download".takeUnless { streamable }, host = host,
                 release = if (quality != null) emptyList() else listOf(page.heading), height = height.takeUnless { streamable })
             callback(newExtractorLink(source, label, url, ExtractorLinkType.VIDEO) {

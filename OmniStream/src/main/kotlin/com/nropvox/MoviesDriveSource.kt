@@ -48,7 +48,8 @@ internal object MoviesDriveSource {
         val height = transcode ?: MoviesDriveParser.quality(heading).takeIf { it > 0 }
         val label = LinkName.of(name, "Download".takeUnless { streamable }, host = host, release = listOf(heading),
             size = MoviesDriveParser.size(heading), height = height.takeUnless { streamable })
-        callback(newExtractorLink(if (streamable) name else "$name Download", label, url, ExtractorLinkType.VIDEO) {
+        val source = LinkName.source(name, "Download".takeUnless { streamable }, host = host)
+        callback(newExtractorLink(source, label, url, ExtractorLinkType.VIDEO) {
             quality = height?.takeIf { streamable } ?: Qualities.Unknown.value
         })
     }

@@ -52,10 +52,13 @@ internal object StreamApiParser {
         val root = read(json) ?: return Answer(emptyList(), emptyList())
         val streams = root.path("sources").mapNotNull { node ->
             // `Prism · English · 1080p`: the player shows a known height itself.
-            stream(node, node.text("server") ?: "Server")?.let { if (it.height == null) it else it.copy(label = it.label.replace(endingHeight, "")) }
+            stream(node, node.text("server") ?: "Server")?.let { if (it.height == null) it else it.copy(label = server(it.label)) }
         }
         return Answer(distinct(streams), subtitles(root))
     }
+
+    /** [label] without a resolution at its end, so that a server is one entry in the source priorities. */
+    fun server(label: String): String = label.replace(endingHeight, "")
 
     /** The same file comes back from several backends, signed differently each time, so the query doesn't count. */
     fun distinct(streams: List<Stream>): List<Stream> = streams.distinctBy(::fileKey)

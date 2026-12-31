@@ -113,7 +113,7 @@ object AnimoStreamSource {
         if (!emitted.add(url)) return false
         // The master carries separate audio renditions, so it is handed to the player whole rather than split by resolution.
         val best = height ?: if (type == ExtractorLinkType.M3U8) masterQuality(url, REFERER) else null
-        callback(newExtractorLink(name, label, url, type) {
+        callback(newExtractorLink(label, label, url, type) {
             quality = best ?: Qualities.Unknown.value
             referer = REFERER
         })

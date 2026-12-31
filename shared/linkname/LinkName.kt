@@ -58,6 +58,17 @@ object LinkName {
             tags(texts) + listOfNotNull(shownSize?.let { "[$it]" })).joinToString(" ")
     }
 
+    /**
+     * The `source` of a link, which the app saves source priorities by: its name without what differs per file, so each
+     * server of a site is one entry (`4KHDHub HubCloud [FSLv2]`). Pass only [labels] that are the same for every title.
+     * A plugin whose links need its own `getVideoInterceptor` must keep its plain name instead: the app finds it by that.
+     */
+    fun source(source: String, vararg labels: String?, host: String? = null): String =
+        of(source, *labels, host = host?.replace(R2_NOTE, ""))
+
+    /** Where a HubCloud FSL server keeps the file; the same server has both kinds. */
+    const val R2_NOTE = " (Cloudflare R2)"
+
     /** `WEB-DL`, `H265`, `DDP5.1`, … of [texts], each once. */
     fun tags(texts: List<String>): List<String> {
         val tails = texts.map { text -> tail(text).takeIf { tail -> tagPatterns.any { it.containsMatchIn(tail) } } ?: text }

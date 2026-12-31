@@ -212,7 +212,7 @@ internal class MkvDramaResolver(private val session: MkvDramaSession, private va
             if (episode != null && !MkvDramaDecoder.matches(MkvFile(url, info.textOrNull("name") ?: file.filename, file.episode), episode)) return false
             val direct = "https://pixeldrain.com/api/file/$id?download"
             val label = LinkName.of("MKVDrama", "Pixeldrain", release = listOf(info.textOrNull("name") ?: file.filename))
-            if (emitted.add(direct)) callback(newExtractorLink("MkvDrama", label, direct, ExtractorLinkType.VIDEO) {
+            if (emitted.add(direct)) callback(newExtractorLink(LinkName.source("MKVDrama", "Pixeldrain"), label, direct, ExtractorLinkType.VIDEO) {
                 this.quality = fileQuality
                 this.referer = ""
                 // Pixeldrain authenticates with HTTP Basic: empty user name, API key as the password.

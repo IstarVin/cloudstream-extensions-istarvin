@@ -62,7 +62,7 @@ object CnoToSource {
                     if (!isPlayable(absolute(url), name, source.id)) continue
                     val label = LinkName.of(name, source.label, source.note)
                     // The master playlist lists every resolution; the player offers them as qualities.
-                    callback(newExtractorLink(name, label, absolute(url), ExtractorLinkType.M3U8) {
+                    callback(newExtractorLink(LinkName.source(name, source.label), label, absolute(url), ExtractorLinkType.M3U8) {
                         referer = "$SITE/"
                         quality = Qualities.Unknown.value
                         headers = browserHeaders

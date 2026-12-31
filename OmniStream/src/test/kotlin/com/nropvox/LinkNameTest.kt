@@ -31,6 +31,14 @@ class LinkNameTest {
         assertEquals("Site", LinkName.of("Site", height = 0))
     }
 
+    @Test fun sourcesAreOnePerServer() {
+        assertEquals("4KHDHub HubCloud [FSLv2]", LinkName.source("4KHDHub", null, host = "HubCloud [FSLv2]"))
+        assertEquals("4KHDHub HubCloud 10Gbps [Download]", LinkName.source("4KHDHub", "Download", host = "HubCloud 10Gbps [Download]"))
+        assertEquals("Vegamovies V-Cloud GD 10 Gbps [Download]", LinkName.source("Vegamovies", "Download", host = "V-Cloud GD 10 Gbps"))
+        // Where the server keeps a file differs from title to title.
+        assertEquals("4KHDHub HubCloud [FSL Server]", LinkName.source("4KHDHub", host = "HubCloud [FSL Server (Cloudflare R2)]"))
+    }
+
     @Test fun readsReleaseNames() {
         assertEquals("Site [Hindi, Korean] WEB-DL H264 DDP2.0 AMZN",
             release("100.Days.My.Prince.S01E01.1080p.AMZN.WEB-DL.Hindi.DDP2.0-Korean.DDP2.0.H.264-[OnlyKDrama.top].mkv"))

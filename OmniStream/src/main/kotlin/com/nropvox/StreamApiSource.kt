@@ -66,7 +66,7 @@ internal object StreamApiSource {
         subtitleCallback: (SubtitleFile) -> Unit, callback: (ExtractorLink) -> Unit, linkName: (label: String) -> String,
     ) {
         answer.streams.filter { seen.add(StreamApiParser.fileKey(it)) }.forEach { stream ->
-            callback(newExtractorLink(name, linkName(stream.label), stream.url, if (stream.hls) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO) {
+            callback(newExtractorLink(linkName(StreamApiParser.server(stream.label)), linkName(stream.label), stream.url, if (stream.hls) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO) {
                 referer = stream.headers.entries.firstOrNull { it.key.equals("Referer", true) }?.value ?: site
                 quality = stream.height ?: Qualities.Unknown.value
                 headers = stream.headers.filterKeys { !it.equals("Referer", true) }

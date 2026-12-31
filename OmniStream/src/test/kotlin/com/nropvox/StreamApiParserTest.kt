@@ -51,6 +51,11 @@ class StreamApiParserTest {
         assertEquals(listOf("Polaris · Prism · English", "Polaris · Prism · Hindi · 480p", "Polaris · Edge"), StreamApiParser.frameX(json).streams.map { it.label })
     }
 
+    @Test fun serversLeaveOutEveryHeight() {
+        assertEquals("Polaris · Prism · Hindi", StreamApiParser.server("Polaris · Prism · Hindi · 480p"))
+        assertEquals("CineJoy Ultra • Nebula", StreamApiParser.server("CineJoy Ultra • Nebula"))
+    }
+
     @Test fun heights() {
         assertEquals(2160, StreamApiParser.height("4K", "https://x/master.m3u8"))
         assertEquals(720, StreamApiParser.height("HD 720P", "https://x/master.m3u8"))

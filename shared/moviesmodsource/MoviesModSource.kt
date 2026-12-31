@@ -174,9 +174,9 @@ object MoviesModSource {
         ) { this.quality = quality ?: Qualities.Unknown.value })
 
         val cloud = file.cloud?.takeIf { hostReachable(it) }
-        cloud?.let { link(name, "Cloud", it, height) }
+        cloud?.let { link(LinkName.source(name, "Cloud", host = "Driveseed"), "Cloud", it, height) }
         val worker = file.direct?.let { direct(it) }
-        worker?.let { link(name, "CF", it, height) }
+        worker?.let { link(LinkName.source(name, "CF", host = "Driveseed"), "CF", it, height) }
         // Two redirectors lead to Google's copy, whose URLs die within a minute: the link is a loopback URL that asks
         // them again on every request (see [MoviesModLocalServer]). Asking once here only tells whether the file is there.
         val live = listOfNotNull(file.instant, file.instantV2).filter { redirector ->

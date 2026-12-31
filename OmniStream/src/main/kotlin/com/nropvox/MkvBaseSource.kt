@@ -118,7 +118,7 @@ internal object MkvBaseSource {
 
         suspend fun add(release: String, host: String, url: String, streamable: Boolean) {
             if (!emitted.add(url)) return
-            val source = if (streamable) name else "$name Download"
+            val source = LinkName.source(name, "Download".takeUnless { streamable }, host = host)
             val height = FourKHDHubParser.quality(release).takeIf { it > 0 }
             val label = LinkName.of(name, "Download".takeUnless { streamable }, host = host, release = listOf(release),
                 height = height.takeUnless { streamable })

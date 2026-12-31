@@ -56,7 +56,7 @@ object KatDramaSource {
         watch.streams.forEach { stream ->
             // Castle segments are MPEG-TS named `.jpg`, so the playlist goes to the player as-is.
             val label = LinkName.of(name, stream.server, stream.languages.joinToString())
-            callback(newExtractorLink(name, label, stream.url, ExtractorLinkType.M3U8) {
+            callback(newExtractorLink(LinkName.source(name, stream.server), label, stream.url, ExtractorLinkType.M3U8) {
                 quality = stream.height ?: Qualities.Unknown.value
             })
         }
