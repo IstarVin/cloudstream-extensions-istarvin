@@ -15,7 +15,7 @@ cloudstream {
      **/
     status = 3 // will be 3 if unspecified
     tvTypes = listOf("Movie", "TvSeries", "Anime", "AnimeMovie", "OVA", "AsianDrama")
-    iconUrl = "https://www.google.com/s2/favicons?domain=themoviedb.org&sz=%size%"
+    iconUrl = "https://raw.githubusercontent.com/IstarVin/cloudstream-extensions-istarvin/main/docs/icons/omnistream.png"
 
     // The settings sheet is Android views and layouts, which a cross-platform jar can't reference.
     requiresResources = true
