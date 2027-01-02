@@ -1,0 +1,6 @@
+#EXTM3U
+#EXT-X-VERSION:7
+#EXT-X-STREAM-INF:BANDWIDTH=5692000,RESOLUTION=1920x1080,NAME="1080p"
+https://lightspeed.moovie.fun/proxy?url=https%3A%2F%2Fnebula.bright67.online%2Fhls%2F90f5f74b-c238-43fc-a95d-eb4271ea7a1f%2F1080p%2Fplaylist.jpg&referer=https%3A%2F%2Fcinejoy.pk%2F&origin=https%3A%2F%2Fcinejoy.pk
+#EXT-X-STREAM-INF:BANDWIDTH=2628000,RESOLUTION=1280x720,NAME="720p"
+https://lightspeed.moovie.fun/proxy?url=https%3A%2F%2Fnebula.bright67.online%2Fhls%2F90f5f74b-c238-43fc-a95d-eb4271ea7a1f%2F720p%2Fplaylist.jpg&referer=https%3A%2F%2Fcinejoy.pk%2F&origin=https%3A%2F%2Fcinejoy.pk

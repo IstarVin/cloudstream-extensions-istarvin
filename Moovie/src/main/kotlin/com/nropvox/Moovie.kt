@@ -1,0 +1,202 @@
+package com.nropvox
+
+import com.lagradost.cloudstream3.Actor
+import com.lagradost.cloudstream3.ActorData
+import com.lagradost.cloudstream3.HomePageList
+import com.lagradost.cloudstream3.HomePageResponse
+import com.lagradost.cloudstream3.LoadResponse
+import com.lagradost.cloudstream3.LoadResponse.Companion.addImdbId
+import com.lagradost.cloudstream3.LoadResponse.Companion.addTMDbId
+import com.lagradost.cloudstream3.LoadResponse.Companion.addTrailer
+import com.lagradost.cloudstream3.MainAPI
+import com.lagradost.cloudstream3.MainPageRequest
+import com.lagradost.cloudstream3.Score
+import com.lagradost.cloudstream3.SearchResponse
+import com.lagradost.cloudstream3.SearchResponseList
+import com.lagradost.cloudstream3.ShowStatus
+import com.lagradost.cloudstream3.SubtitleFile
+import com.lagradost.cloudstream3.TvType
+import com.lagradost.cloudstream3.addDate
+import com.lagradost.cloudstream3.amap
+import com.lagradost.cloudstream3.app
+import com.lagradost.cloudstream3.mainPageOf
+import com.lagradost.cloudstream3.mapper
+import com.lagradost.cloudstream3.newEpisode
+import com.lagradost.cloudstream3.newHomePageResponse
+import com.lagradost.cloudstream3.newMovieLoadResponse
+import com.lagradost.cloudstream3.newMovieSearchResponse
+import com.lagradost.cloudstream3.newSearchResponseList
+import com.lagradost.cloudstream3.newTvSeriesLoadResponse
+import com.lagradost.cloudstream3.newTvSeriesSearchResponse
+import com.lagradost.cloudstream3.utils.AppUtils.parseJson
+import com.lagradost.cloudstream3.utils.ExtractorLink
+import kotlinx.coroutines.CancellationException
+import java.net.URLEncoder
+
+/**
+ * moovie.fun: a Next.js skin over TMDB, so the catalog asks TMDB for the lists the site shows (its own pages are behind
+ * an Anubis bot check). Its streams are resolved by [MoovieSource] in `shared/mooviesource`, which OmniStream compiles
+ * in too.
+ */
+class Moovie : MainAPI() {
+    override var mainUrl = "https://moovie.fun"
+    override var name = "Moovie"
+    override val hasMainPage = true
+    override var lang = "en"
+    override val hasQuickSearch = true
+    override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries, TvType.Anime)
+
+    private val tmdbApi = "https://api.themoviedb.org/3"
+
+    override val mainPage = mainPageOf(
+        "trending/movie/day" to "Trending movies",
+        "trending/tv/week" to "Trending series",
+        "discover/movie?sort_by=vote_count.desc" to "Popular films",
+        "discover/tv?sort_by=vote_count.desc" to "Popular series",
+        "movie/now_playing?region=US" to "New releases",
+        "tv/on_the_air" to "On the air",
+        "discover/movie?sort_by=vote_average.desc&vote_count.gte=1500" to "Top rated",
+        "discover/tv?with_genres=16&with_origin_country=JP&without_genres=10762&sort_by=popularity.desc" to "Anime",
+    )
+
+    private fun tmdb(path: String): String {
+        val separator = if ('?' in path) '&' else '?'
+        return "$tmdbApi/$path${separator}api_key=$TMDB_KEY&language=en-US&include_adult=false"
+    }
+
+    override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
+        val result = app.get(tmdb("${request.data}${if ('?' in request.data) '&' else '?'}page=$page"))
+            .parsedSafe<TmdbPage>()
+        // Only the trending rows tag each result; the others are all one type.
+        val type = if (request.data.contains("tv")) "tv" else "movie"
+        val items = result?.results.orEmpty().mapNotNull { it.toSearchResponse(type) }
+        return newHomePageResponse(HomePageList(request.name, items), hasNext = page < (result?.totalPages ?: 0))
+    }
+
+    override suspend fun quickSearch(query: String): List<SearchResponse> = search(query, 1).items
+
+    override suspend fun search(query: String, page: Int): SearchResponseList {
+        val encoded = URLEncoder.encode(query.trim(), "UTF-8")
+        val result = app.get(tmdb("search/multi?query=$encoded&page=$page")).parsedSafe<TmdbPage>()
+        val items = result?.results.orEmpty().mapNotNull { it.toSearchResponse(null) }
+        return newSearchResponseList(items, hasNext = page < (result?.totalPages ?: 0))
+    }
+
+    /** People and poster-less entries are skipped, like the site's search does. */
+    private fun TmdbItem.toSearchResponse(defaultType: String?): SearchResponse? {
+        val type = mediaType ?: defaultType ?: return null
+        val id = id ?: return null
+        val title = title ?: name ?: return null
+        val poster = image(posterPath, "w500") ?: return null
+        val year = (releaseDate ?: firstAirDate)?.take(4)?.toIntOrNull()
+        val url = MoovieParser.titleUrl(mainUrl, type, id)
+        return when (type) {
+            "movie" -> newMovieSearchResponse(title, url, TvType.Movie) {
+                posterUrl = poster
+                this.year = year
+                score = Score.from10(voteAverage)
+            }
+            "tv" -> {
+                val tvType = if (MoovieParser.isAnime(genreIds, originCountry)) TvType.Anime else TvType.TvSeries
+                newTvSeriesSearchResponse(title, url, tvType) {
+                    posterUrl = poster
+                    this.year = year
+                    score = Score.from10(voteAverage)
+                }
+            }
+            else -> null
+        }
+    }
+
+    override suspend fun load(url: String): LoadResponse? {
+        val (type, id) = MoovieParser.titleRef(url) ?: return null
+        val details = app.get(tmdb("$type/$id?append_to_response=external_ids,credits,recommendations,videos"))
+            .parsedSafe<TmdbDetails>() ?: return null
+        val title = details.title ?: details.name ?: return null
+        val imdbId = details.imdbId ?: details.externalIds?.imdbId
+        val year = (details.releaseDate ?: details.firstAirDate)?.take(4)?.toIntOrNull()
+        val actors = details.credits?.cast.orEmpty().take(30).mapNotNull { cast ->
+            ActorData(Actor(cast.name ?: return@mapNotNull null, image(cast.profilePath, "w185")), roleString = cast.character)
+        }
+        val recommendations = details.recommendations?.results.orEmpty().mapNotNull { it.toSearchResponse(type) }
+        val trailer = details.videos?.results.orEmpty()
+            .firstOrNull { it.site == "YouTube" && it.type == "Trailer" && it.key != null }
+            ?.let { "https://www.youtube.com/watch?v=${it.key}" }
+        val link = MoovieLink(details.id, type)
+
+        val load: LoadResponse = if (type == "movie") {
+            newMovieLoadResponse(title, url, TvType.Movie, link) {
+                duration = details.runtime
+            }
+        } else {
+            val anime = MoovieParser.isAnime(details.genres?.mapNotNull { it.id }, details.originCountry)
+            newTvSeriesLoadResponse(title, url, if (anime) TvType.Anime else TvType.TvSeries, episodes(id, details, link)) {
+                duration = details.episodeRunTime?.firstOrNull()
+                showStatus = when (details.status) {
+                    "Returning Series", "In Production" -> ShowStatus.Ongoing
+                    "Ended", "Canceled" -> ShowStatus.Completed
+                    else -> null
+                }
+            }
+        }
+        return load.apply {
+            posterUrl = image(details.posterPath, "w500")
+            backgroundPosterUrl = image(details.backdropPath, "original")
+            plot = details.overview
+            this.year = year
+            tags = details.genres?.mapNotNull { it.name }
+            score = Score.from10(details.voteAverage)
+            this.actors = actors
+            this.recommendations = recommendations
+            addImdbId(imdbId)
+            addTMDbId(id.toString())
+            addTrailer(trailer)
+        }
+    }
+
+    /** Specials (season 0) are skipped: the resolver only indexes regular seasons. */
+    private suspend fun episodes(id: Int, details: TmdbDetails, link: MoovieLink) =
+        details.seasons.orEmpty().mapNotNull { it.seasonNumber?.takeIf { n -> n > 0 } }
+            // TMDB allows at most 20 appended sub-requests per call.
+            .chunked(20).amap { chunk ->
+                val appended = chunk.joinToString(",") { "season/$it" }
+                val seasons = try {
+                    mapper.readTree(app.get(tmdb("tv/$id?append_to_response=$appended")).text)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    return@amap emptyList()
+                }
+                chunk.flatMap { number ->
+                    val seasonData = seasons.get("season/$number")?.let { mapper.treeToValue(it, TmdbSeason::class.java) }
+                    seasonData?.episodes.orEmpty().mapNotNull { episode ->
+                        val episodeNumber = episode.episodeNumber ?: return@mapNotNull null
+                        newEpisode(link.copy(season = number, episode = episodeNumber)) {
+                            name = episode.name
+                            season = number
+                            this.episode = episodeNumber
+                            posterUrl = image(episode.stillPath, "w300")
+                            description = episode.overview
+                            runTime = episode.runtime
+                            score = Score.from10(episode.voteAverage)
+                            addDate(episode.airDate)
+                        }
+                    }
+                }
+            }.flatten()
+
+    override suspend fun loadLinks(
+        data: String,
+        isCasting: Boolean,
+        subtitleCallback: (SubtitleFile) -> Unit,
+        callback: (ExtractorLink) -> Unit
+    ): Boolean = MoovieSource.load(parseJson<MoovieLink>(data), name, subtitleCallback, callback)
+
+    private fun image(path: String?, size: String): String? =
+        path?.let { "https://image.tmdb.org/t/p/$size$it" }
+
+    companion object {
+        /** The TMDB v3 key the other TMDB-keyed plugins use. */
+        private const val TMDB_KEY = "1865f43a0549ca50d341dd9ab8b29f49"
+    }
+}

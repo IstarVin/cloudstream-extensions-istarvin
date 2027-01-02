@@ -39,7 +39,7 @@ import java.util.Locale
 
 /**
  * OmniStream: a TMDB catalog (movies, shows, anime, Asian drama) whose links come from every TMDB-keyed source in
- * this repo at once (Dulo, Movy, 7Movies, TonkaCine, Cno.to, BikiniFlix, MoverNerds, FrameX, Flicx, plus KatDrama for Asian titles), the sites it finds the
+ * this repo at once (Dulo, Movy, 7Movies, TonkaCine, Cno.to, BikiniFlix, Moovie, MoverNerds, FrameX, Flicx, plus KatDrama for Asian titles), the sites it finds the
  * title on by search ([OmniStreamSites]: Vegamovies, MoviesMod, 4KHDHub, UHDMovies, HDHub4u, MoviesDrive, MkvBase, plus KissKH and GoPlay for Asian
  * titles), and for anime also the AniList-keyed AnimoTv, Ani.pm, Reanime, AnimeX, KotoPlay and Flicx after a TMDB → AniList lookup. Their
  * resolvers are compiled in from `shared/`, and [OmniLinkRace] runs them in parallel against a deadline. Titles with
@@ -268,6 +268,9 @@ class OmniStream : MainAPI() {
                 find()?.let { link ->
                     BikiniFlixSource.load(BikiniFlixLink(link.id, link.type, link.title, link.year, link.season, link.episode), "BikiniFlix", subs, links)
                 }
+            },
+            "Moovie" to { subs, links ->
+                find()?.let { link -> MoovieSource.load(MoovieLink(link.id, link.type, link.season, link.episode), "Moovie", subs, links) }
             },
             "MoverNerds" to { subs, links -> find()?.let { link -> StreamApiSource.moverNerds(link, "MoverNerds", subs, links) } },
             "FrameX" to { subs, links -> find()?.let { link -> StreamApiSource.frameX(link, "FrameX", subs, links) } },

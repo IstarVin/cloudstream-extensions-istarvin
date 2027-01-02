@@ -8,7 +8,7 @@ internal object OmniSourceList {
     data class Group(val title: String, val sources: List<String>)
 
     val groups = listOf(
-        Group("Movies and shows", listOf("Dulo", "Movy", "ArrowTV", "7Movies", "TonkaCine", "Cno.to", "BikiniFlix", "MoverNerds", "FrameX", "Flicx", "Vegamovies", "MoviesMod", "4KHDHub", "UHDMovies", "HDHub4u", "MoviesDrive", "MkvBase", "NetMirror")),
+        Group("Movies and shows", listOf("Dulo", "Movy", "ArrowTV", "7Movies", "TonkaCine", "Cno.to", "BikiniFlix", "Moovie", "MoverNerds", "FrameX", "Flicx", "Vegamovies", "MoviesMod", "4KHDHub", "UHDMovies", "HDHub4u", "MoviesDrive", "MkvBase", "NetMirror")),
         Group("Asian dramas", listOf("KatDrama", "KissKH", "GoPlay", "OnlyKDrama", "MkvDrama")),
         Group("Anime", listOf("AnimoTv", "Ani.pm", "Reanime", "AnimeX", "KotoPlay")),
         Group("Subtitles", listOf("OpenSubtitles")),
@@ -35,6 +35,7 @@ internal object OmniSourceList {
             {"file": "${OmniSettings.PREF_FILE}", "key": "source_tonkacine", "type": "boolean", "label": "TonkaCine", "help": "Movies and shows source.", "default": true},
             {"file": "${OmniSettings.PREF_FILE}", "key": "source_cnoto", "type": "boolean", "label": "Cno.to", "help": "Movies and shows source.", "default": true},
             {"file": "${OmniSettings.PREF_FILE}", "key": "source_bikiniflix", "type": "boolean", "label": "BikiniFlix", "help": "Movies and shows source.", "default": true},
+            {"file": "${OmniSettings.PREF_FILE}", "key": "source_moovie", "type": "boolean", "label": "Moovie", "help": "Movies and shows source.", "default": true},
             {"file": "${OmniSettings.PREF_FILE}", "key": "source_movernerds", "type": "boolean", "label": "MoverNerds", "help": "Movies and shows source.", "default": true},
             {"file": "${OmniSettings.PREF_FILE}", "key": "source_framex", "type": "boolean", "label": "FrameX", "help": "Movies and shows source.", "default": true},
             {"file": "${OmniSettings.PREF_FILE}", "key": "source_flicx", "type": "boolean", "label": "Flicx", "help": "Movies and shows source. Also asked for anime.", "default": true},
